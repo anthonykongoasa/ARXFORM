@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { buildDemoVisionDetection, buildFallbackAiInsight, validateAiInsight } from './lib/ai';
-import { isArrowXRing } from './lib/target';
 import { sortSessionsByDate, summarizeSession } from './lib/statistics';
 import type { ArrowRecord, SessionRecord } from './lib/types';
 import ActiveTrainingSessionScreen from './screens/ActiveTrainingSessionScreen';
@@ -9,13 +8,14 @@ import NewSessionScreen from './screens/NewSessionScreen';
 import PastSessionsScreen from './screens/PastSessionsScreen';
 import ShotAnalysisScreen from './screens/ShotAnalysisScreen';
 import ScreensDirectory from './screens/ScreensDirectory';
-import { StatCard } from './screens/WorkspaceWidgets';
+import { QuickStats, StatCard } from './screens/WorkspaceWidgets';
 import type { PreviewableScreen, SessionForm, WorkspaceTab } from './screens/types';
 
 const defaultSessionForm: SessionForm = {
-  distance: 70,
+  distance: 50,
+  targetSize: '122 cm',
   targetType: 'WA 122 cm',
-  bowDivision: 'Barebow',
+  bowDivision: 'Olympic Recurve',
   sessionType: 'Practice',
   arrowsPerEnd: 6,
   ends: 12,
@@ -34,6 +34,8 @@ function App() {
   const [selectedArrowId, setSelectedArrowId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('new');
   const [viewMode, setViewMode] = useState<'setup' | 'session'>('setup');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [statsCollapsed, setStatsCollapsed] = useState(false);
   const [analysis, setAnalysis] = useState<any>(null);
   const [visionPreview, setVisionPreview] = useState<any>(null);
   const [loading, setLoading] = useState(false);
@@ -73,12 +75,16 @@ function App() {
       setError('Create a session before saving an end.');
       return;
     }
-    if (currentSession.ends.length >= currentSession.plannedEnds) {
+    if (currentSession != null && currentSession.ends.length >= currentSession.plannedEnds) {
       setError(`This session is limited to ${currentSession.plannedEnds} ends.`);
       return;
     }
     if (arrows.length > arrowsPerEnd) {
       setError(`An end can contain no more than ${arrowsPerEnd} arrows.`);
+      return;
+    }
+    // because of the may be null error
+    if (!currentSession) {
       return;
     }
 
@@ -142,6 +148,33 @@ function App() {
       setError('Unable to create the training session.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const deleteSession = async (sessionId: string) => {
+    const session = sessions.find((entry) => entry.id === sessionId);
+    if (!session) return;
+    const confirmed = window.confirm(`Delete "${session.targetType}" from ${new Date(session.date).toLocaleDateString()}? This will permanently remove the session and its scores.`);
+    if (!confirmed) return;
+
+    setError('');
+    try {
+      const response = await fetch(`/api/sessions/${sessionId}`, { method: 'DELETE' });
+      if (!response.ok) {
+        const body = await response.json();
+        throw new Error(typeof body.message === 'string' ? body.message : 'Unable to delete the session.');
+      }
+
+      setSessions((current) => current.filter((entry) => entry.id !== sessionId));
+      if (currentSessionId === sessionId) {
+        setCurrentSessionId(null);
+        setArrows([]);
+        setSelectedArrowId(null);
+        setViewMode('setup');
+        setActiveTab('history');
+      }
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : 'Unable to delete the session.');
     }
   };
 
@@ -219,9 +252,11 @@ function App() {
 
   if (viewMode === 'session' && currentSession) {
     return (
-      <div className="app-shell">
+      <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
         <WorkspaceSidebar
           activeTab="new"
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((collapsed) => !collapsed)}
           onSelect={(tab) => {
             setViewMode('setup');
             setActiveTab(tab);
@@ -250,6 +285,9 @@ function App() {
 
           <ActiveTrainingSessionScreen
             session={currentSession}
+            sessions={sessions}
+            statsCollapsed={statsCollapsed}
+            onToggleStats={() => setStatsCollapsed((collapsed) => !collapsed)}
             arrows={arrows}
             setArrows={setArrows}
             selectedArrowId={selectedArrowId}
@@ -281,7 +319,7 @@ function App() {
     : activeTab === 'analysis'
       ? 'Inspect your scoring patterns and session trends.'
       : activeTab === 'screens'
-        ? 'A directory of the ARCEFORM workspace screens.'
+        ? 'A directory of the ARXFORM workspace screens.'
       : 'Set up a round and start recording your shots.';
   const recordedArrowCount = sessions.reduce(
     (total, session) => total + session.ends.reduce((endTotal, end) => endTotal + end.arrows.length, 0),
@@ -290,8 +328,13 @@ function App() {
   const bestSessionScore = Math.max(0, ...sessions.map((session) => summarizeSession(session).totalScore));
 
   return (
-    <div className="app-shell">
-      <WorkspaceSidebar activeTab={activeTab} onSelect={setActiveTab} />
+    <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      <WorkspaceSidebar
+        activeTab={activeTab}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((collapsed) => !collapsed)}
+        onSelect={setActiveTab}
+      />
       <div className="workspace-main">
         <header className="topbar">
           <div className="breadcrumb"><span>My workspace</span><span aria-hidden="true">/</span><strong>{pageTitle}</strong></div>
@@ -314,8 +357,8 @@ function App() {
 
         {error ? <div className="alert">{error}</div> : null}
 
-      <main className="main-grid">
-        <section className="panel primary-panel">
+      <main className={`main-grid ${activeTab === 'new' || activeTab === 'history' ? 'focus-workspace-grid' : ''} ${statsCollapsed ? 'stats-panel-collapsed' : ''}`}>
+        <section className={`panel primary-panel ${activeTab === 'new' ? 'new-session-content' : ''} ${activeTab === 'history' ? 'past-sessions-content' : ''}`}>
           {activeTab === 'screens' ? (
             <ScreensDirectory onOpenScreen={(screen: PreviewableScreen) => {
               if (screen === 'login') {
@@ -362,90 +405,36 @@ function App() {
               recordedArrowCount={recordedArrowCount}
               bestSessionScore={bestSessionScore}
               onSelectSession={setCurrentSessionId}
+              onDeleteSession={deleteSession}
             />
           ) : null}
 
           {activeTab === 'analysis' ? (
             <ShotAnalysisScreen
-              session={selectedSession}
+              sessions={sessions}
               analysis={analysis}
               onReview={handleAiReview}
             />
           ) : null}
         </section>
 
-        <aside className="panel side-panel">
-          {currentSession ? (
-            <>
+        <aside className={`panel side-panel ${statsCollapsed ? 'side-panel-collapsed' : ''}`}>
+          {activeTab === 'screens' ? (
+            <div className="history-summary">
               <div className="section-header">
                 <div>
-                  <h3>End overview</h3>
-                  <p className="section-description">Current end · {currentSession.targetType}</p>
+                  <h3>Screen directory</h3>
+                  <p className="section-description">Choose a screen to open it in the workspace.</p>
                 </div>
               </div>
-              <div className="current-end-summary">
-                <strong>End {currentEndNumber}</strong>
-                <span>{arrows.reduce((sum, arrow) => sum + arrow.score, 0)} pts</span>
-              </div>
-              <div className="arrow-list">
-                {arrows.length ? arrows.map((arrow, index) => (
-                  <div key={arrow.id} className={`arrow-row ${selectedArrowId === arrow.id ? 'selected' : ''}`} onClick={() => setSelectedArrowId(arrow.id)}>
-                    <span>Arrow {index + 1}</span>
-                    <span>{arrow.score}{isArrowXRing(arrow.x, arrow.y) ? 'X' : ''}</span>
-                    <span>{arrow.x.toFixed(2)}, {arrow.y.toFixed(2)}</span>
-                  </div>
-                )) : <p className="muted">No arrows yet for this end.</p>}
-              </div>
-
-              {currentSession.ends.length ? (
-                <>
-                  <div className="section-header compact-header">
-                    <h3>Saved ends</h3>
-                  </div>
-                  <div className="session-list narrow">
-                    {currentSession.ends.map((end) => (
-                      <div key={end.id} className="mini-end">
-                        <span>End {end.endNumber}</span>
-                        <strong>{end.totalScore}</strong>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              ) : null}
-            </>
-          ) : (
-            activeTab === 'history' ? (
-              <div className="history-summary">
-                <div className="section-header">
-                  <div>
-                    <h3>Training overview</h3>
-                    <p className="section-description">Your range activity at a glance.</p>
-                  </div>
-                </div>
-                <StatCard label="Sessions recorded" value={`${sessions.length}`} />
-                <StatCard label="Arrows scored" value={`${recordedArrowCount}`} />
-                <StatCard label="Best session score" value={`${bestSessionScore}`} />
-              </div>
-            ) : activeTab === 'screens' ? (
-              <div className="history-summary">
-                <div className="section-header">
-                  <div>
-                    <h3>Screen directory</h3>
-                    <p className="section-description">Choose a screen to open it in the workspace.</p>
-                  </div>
-                </div>
-                <StatCard label="Available screens" value="5" />
-                <p className="muted">The login screen appears before entering the demo workspace.</p>
-              </div>
-            ) : (
-              <div className="section-header">
-                <div>
-                  <h3>End overview</h3>
-                  <p className="section-description">Create a session to track your ends.</p>
-                </div>
-              </div>
-            )
-          )}
+              <StatCard label="Available screens" value="5" />
+              <p className="muted">The login screen appears before entering the demo workspace.</p>
+            </div>
+          ) : <QuickStats
+            sessions={sessions}
+            collapsed={statsCollapsed}
+            onToggleCollapse={() => setStatsCollapsed((collapsed) => !collapsed)}
+          />}
         </aside>
       </main>
       </div>
@@ -453,7 +442,17 @@ function App() {
   );
 }
 
-function WorkspaceSidebar({ activeTab, onSelect }: { activeTab: WorkspaceTab; onSelect: (tab: WorkspaceTab) => void }) {
+function WorkspaceSidebar({
+  activeTab,
+  collapsed,
+  onToggleCollapse,
+  onSelect,
+}: {
+  activeTab: WorkspaceTab;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
+  onSelect: (tab: WorkspaceTab) => void;
+}) {
   const navigation: { id: WorkspaceTab; label: string; icon: string }[] = [
     { id: 'new', label: 'New session', icon: '+' },
     { id: 'history', label: 'Past sessions', icon: '▤' },
@@ -463,11 +462,23 @@ function WorkspaceSidebar({ activeTab, onSelect }: { activeTab: WorkspaceTab; on
 
   return (
     <aside className="workspace-sidebar">
-      <div className="brand">
-        <span className="brand-mark" aria-hidden="true"><span /></span>
-        <span><strong>ARCEFORM</strong><small>ARCHERY PERFORMANCE</small></span>
+      <div className="sidebar-brand-row">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true"><span /></span>
+          <span><strong>ARXFORM</strong><small>ARCHERY PERFORMANCE</small></span>
+        </div>
+        <button
+          type="button"
+          className="sidebar-toggle"
+          onClick={onToggleCollapse}
+          aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+          aria-expanded={!collapsed}
+          title={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+        >
+          {collapsed ? '›' : '‹'}
+        </button>
       </div>
-      <div className="sidebar-section-label">Athlete workspace</div>
+      {!collapsed ? <div className="sidebar-section-label">Athlete workspace</div> : null}
       <nav className="sidebar-nav" aria-label="Workspace navigation">
         {navigation.map((item) => (
           <button
@@ -475,17 +486,20 @@ function WorkspaceSidebar({ activeTab, onSelect }: { activeTab: WorkspaceTab; on
             className={`sidebar-link ${activeTab === item.id ? 'active' : ''}`}
             onClick={() => onSelect(item.id)}
             aria-current={activeTab === item.id ? 'page' : undefined}
+            title={collapsed ? item.label : undefined}
           >
             <span className="nav-icon" aria-hidden="true">{item.icon}</span>
-            {item.label}
+            {!collapsed ? item.label : null}
           </button>
         ))}
       </nav>
-      <div className="sidebar-footer">
-        <span className="sidebar-footer-label">Workspace</span>
-        <strong>Personal training</strong>
-        <span>Practice &amp; progress</span>
-      </div>
+      {!collapsed ? (
+        <div className="sidebar-footer">
+          <span className="sidebar-footer-label">Workspace</span>
+          <strong>Personal training</strong>
+          <span>Practice &amp; progress</span>
+        </div>
+      ) : null}
     </aside>
   );
 }

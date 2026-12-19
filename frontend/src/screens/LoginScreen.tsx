@@ -8,7 +8,7 @@ export default function LoginScreen({ onContinue }: LoginScreenProps) {
       <section className="login-brand-panel">
         <div className="brand login-brand">
           <span className="brand-mark" aria-hidden="true"><span /></span>
-          <span><strong>ARCEFORM</strong><small>ARCHERY PERFORMANCE</small></span>
+          <span><strong>ARXFORM</strong><small>ARCHERY PERFORMANCE</small></span>
         </div>
         <div className="login-message">
           <p className="eyebrow">Train with intention</p>
@@ -20,7 +20,7 @@ export default function LoginScreen({ onContinue }: LoginScreenProps) {
 
       <section className="login-form-panel" aria-labelledby="login-title">
         <div className="login-form-content">
-          <p className="eyebrow">Welcome to ARCEFORM</p>
+          <p className="eyebrow">Welcome to ARXFORM</p>
           <h2 id="login-title">Your training, in focus.</h2>
           <p className="login-description">Enter the demo workspace to explore the training screens.</p>
           <div className="demo-notice">
@@ -32,7 +32,7 @@ export default function LoginScreen({ onContinue }: LoginScreenProps) {
           </button>
           <p className="login-disclaimer">This preview does not create an account or authenticate a user.</p>
         </div>
-        <span className="login-version">ARCEFORM · ARCHERY PERFORMANCE</span>
+        <span className="login-version">ARXFORM · ARCHERY PERFORMANCE</span>
       </section>
     </main>
   );

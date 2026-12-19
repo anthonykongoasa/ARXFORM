@@ -4,6 +4,7 @@ export type PreviewableScreen = Exclude<WorkspaceTab, 'screens'> | 'session' | '
 
 export type SessionForm = {
   distance: number;
+  targetSize: string;
   targetType: string;
   bowDivision: string;
   sessionType: string;

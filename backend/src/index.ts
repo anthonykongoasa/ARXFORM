@@ -44,7 +44,8 @@ function normalizeSession(session: any) {
   return {
     id: session.id ?? randomUUID(),
     date: session.date ?? new Date().toISOString(),
-    distance: Number(session.distance ?? 70),
+    distance: Number(session.distance ?? 50),
+    targetSize: session.targetSize ?? session.targetType?.match(/\d+\s?cm/i)?.[0] ?? '122 cm',
     targetType: session.targetType ?? 'World Archery 50m',
     bowDivision: session.bowDivision ?? 'Barebow',
     sessionType: session.sessionType ?? 'Practice',
@@ -56,6 +57,8 @@ function normalizeSession(session: any) {
     ends: Array.isArray(session.ends) ? session.ends.map((end: any) => ({
       id: end.id ?? randomUUID(),
       endNumber: Number(end.endNumber ?? 1),
+      roundNumber: end.roundNumber === undefined ? undefined : Number(end.roundNumber),
+      dayNumber: end.dayNumber === undefined ? undefined : Number(end.dayNumber),
       totalScore: Number(end.totalScore ?? 0),
       arrows: Array.isArray(end.arrows) ? end.arrows.map((arrow: any) => ({
         id: arrow.id ?? randomUUID(),
@@ -64,6 +67,8 @@ function normalizeSession(session: any) {
         y: Number(arrow.y ?? 0),
         score: Number(arrow.score ?? 0),
         detectionMethod: arrow.detectionMethod ?? 'manual',
+        coordinatesRecorded: arrow.coordinatesRecorded ?? true,
+        isX: arrow.isX ?? false,
         confidence: arrow.confidence ?? undefined,
       })) : [],
     })) : [],
@@ -102,6 +107,19 @@ app.post('/api/sessions', (req, res) => {
   store.sessions.push(session);
   writeStore(store);
   res.status(201).json(session);
+});
+
+app.delete('/api/sessions/:sessionId', (req, res) => {
+  const store = readStore();
+  const sessionIndex = store.sessions.findIndex((entry: any) => entry.id === req.params.sessionId);
+  if (sessionIndex === -1) {
+    res.status(404).json({ message: 'Session not found' });
+    return;
+  }
+
+  store.sessions.splice(sessionIndex, 1);
+  writeStore(store);
+  res.status(204).end();
 });
 
 app.post('/api/sessions/:sessionId/ends', (req, res) => {
@@ -177,5 +195,5 @@ app.post('/api/ai/analysis', (req, res) => {
 });
 
 app.listen(port, () => {
-  console.log(`ARCEFORM API running at http://localhost:${port}`);
+  console.log(`ARXFORM API running at http://localhost:${port}`);
 });

@@ -1,11 +1,13 @@
 import type { ChangeEvent, Dispatch, SetStateAction } from 'react';
 import type { ArrowRecord, SessionRecord } from '../lib/types';
-import { isArrowXRing } from '../lib/target';
 import TargetEditor from './TargetEditor';
-import { StatCard } from './WorkspaceWidgets';
+import { QuickStats, StatCard } from './WorkspaceWidgets';
 
 type ActiveTrainingSessionScreenProps = {
   session: SessionRecord;
+  sessions: SessionRecord[];
+  statsCollapsed: boolean;
+  onToggleStats: () => void;
   arrows: ArrowRecord[];
   setArrows: Dispatch<SetStateAction<ArrowRecord[]>>;
   selectedArrowId: string | null;
@@ -23,6 +25,9 @@ type ActiveTrainingSessionScreenProps = {
 
 export default function ActiveTrainingSessionScreen({
   session,
+  sessions,
+  statsCollapsed,
+  onToggleStats,
   arrows,
   setArrows,
   selectedArrowId,
@@ -40,17 +45,17 @@ export default function ActiveTrainingSessionScreen({
   const sessionComplete = session.ends.length >= session.plannedEnds;
 
   return (
-    <main className="main-grid">
+    <main className={`main-grid ${statsCollapsed ? 'stats-panel-collapsed' : ''}`}>
       <section className="panel primary-panel">
         <div className="section-header">
-          <h2>{session.targetType} • {session.distance}m</h2>
+          <h2>{session.targetType} • {session.distance}m · {session.targetSize}</h2>
           <span>{session.sessionType}</span>
         </div>
         <div className="stats-grid compact-grid">
           <StatCard label="Total score" value={`${totalSessionScore}`} />
-          <StatCard label="Running score" value={`${runningScore}`} />
+          <StatCard label="Running score" value={`${runningScore}`+ ` / ${10*currentEndNumber*arrowsPerEnd}`} />
           <StatCard label="Max score" value={`${totalPossibleScore}`} />
-          <StatCard label="Running average" value={runningAverage.toFixed(1)} />
+          <StatCard label="Running average" value={runningAverage.toFixed(3)} />
         </div>
         <div className="entry-methods session-layout">
           <div className="entry-card">
@@ -76,6 +81,7 @@ export default function ActiveTrainingSessionScreen({
         </div>
         <div className="meta-block">
           <div><strong>Distance:</strong> {session.distance}m</div>
+          <div><strong>Target size:</strong> {session.targetSize}</div>
           <div><strong>Bow division:</strong> {session.bowDivision}</div>
           <div><strong>Arrows per end:</strong> {arrowsPerEnd}</div>
           <div><strong>Weather:</strong> {session.weatherInfo || '—'}</div>
@@ -90,34 +96,8 @@ export default function ActiveTrainingSessionScreen({
         </div>
       </section>
 
-      <aside className="panel side-panel">
-        <div className="section-header"><h3>End overview</h3></div>
-        <div className="current-end-summary">
-          <strong>{sessionComplete ? 'All planned ends saved' : `End ${currentEndNumber} of ${session.plannedEnds}`}</strong>
-          <span>{runningScore} pts</span>
-        </div>
-        <div className="arrow-list">
-          {arrows.length ? arrows.map((arrow, index) => (
-            <div key={arrow.id} className={`arrow-row ${selectedArrowId === arrow.id ? 'selected' : ''}`} onClick={() => setSelectedArrowId(arrow.id)}>
-              <span>Arrow {index + 1}</span>
-              <span>{arrow.score}{isArrowXRing(arrow.x, arrow.y) ? 'X' : ''}</span>
-              <span>{arrow.x.toFixed(2)}, {arrow.y.toFixed(2)}</span>
-            </div>
-          )) : <p className="muted">No arrows yet for this end.</p>}
-        </div>
-        {session.ends.length ? (
-          <>
-            <div className="section-header compact-header"><h3>Saved ends</h3></div>
-            <div className="session-list narrow">
-              {session.ends.map((end) => (
-                <div key={end.id} className="mini-end">
-                  <span>End {end.endNumber}</span>
-                  <strong>{end.totalScore}</strong>
-                </div>
-              ))}
-            </div>
-          </>
-        ) : null}
+      <aside className={`panel side-panel ${statsCollapsed ? 'side-panel-collapsed' : ''}`}>
+        <QuickStats sessions={sessions} collapsed={statsCollapsed} onToggleCollapse={onToggleStats} />
       </aside>
     </main>
   );

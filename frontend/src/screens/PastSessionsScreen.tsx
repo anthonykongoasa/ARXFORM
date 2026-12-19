@@ -7,9 +7,16 @@ type PastSessionsScreenProps = {
   recordedArrowCount: number;
   bestSessionScore: number;
   onSelectSession: (sessionId: string) => void;
+  onDeleteSession: (sessionId: string) => void;
 };
 
-export default function PastSessionsScreen({ sessions, recordedArrowCount, bestSessionScore, onSelectSession }: PastSessionsScreenProps) {
+export default function PastSessionsScreen({
+  sessions,
+  recordedArrowCount,
+  bestSessionScore,
+  onSelectSession,
+  onDeleteSession,
+}: PastSessionsScreenProps) {
   return (
     <>
       <div className="stats-grid history-kpis">
@@ -31,19 +38,31 @@ export default function PastSessionsScreen({ sessions, recordedArrowCount, bestS
           <span role="columnheader">Arrows</span>
           <span role="columnheader">Score</span>
           <span role="columnheader">Review</span>
+          <span role="columnheader">Delete</span>
         </div>
         {sessions.length ? [...sessions].reverse().map((session) => {
           const summary = summarizeSession(session);
           const arrowCount = session.ends.reduce((total, end) => total + end.arrows.length, 0);
           return (
-            <button key={session.id} className="history-row" role="row" onClick={() => onSelectSession(session.id)}>
+            <div key={session.id} className="history-row" role="row">
               <strong role="cell">{new Date(session.date).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}</strong>
               <span role="cell">{session.targetType}</span>
               <span role="cell">{session.distance} m</span>
               <span role="cell">{arrowCount}</span>
               <strong role="cell">{summary.totalScore}</strong>
-              <span className="history-action" role="cell">View session <span aria-hidden="true">→</span></span>
-            </button>
+              <button className="history-action history-review-button" role="cell" onClick={() => onSelectSession(session.id)}>
+                View session <span aria-hidden="true">→</span>
+              </button>
+              <button
+                type="button"
+                className="history-delete-button"
+                role="cell"
+                aria-label={`Delete ${session.targetType} session from ${new Date(session.date).toLocaleDateString()}`}
+                onClick={() => onDeleteSession(session.id)}
+              >
+                Delete
+              </button>
+            </div>
           );
         }) : <p className="empty-state">Your saved sessions will appear here.</p>}
       </div>

@@ -9,12 +9,16 @@ export type ArrowRecord = {
   y: number;
   score: number;
   detectionMethod: DetectionMethod;
+  coordinatesRecorded?: boolean;
+  isX?: boolean;
   confidence?: number;
 };
 
 export type EndRecord = {
   id: string;
   endNumber: number;
+  roundNumber?: number;
+  dayNumber?: number;
   arrows: ArrowRecord[];
   totalScore: number;
 };
@@ -23,6 +27,7 @@ export type SessionRecord = {
   id: string;
   date: string;
   distance: number;
+  targetSize: string;
   targetType: string;
   bowDivision: string;
   sessionType: string;

@@ -46,8 +46,30 @@ export default function NewSessionScreen({
         </label>
         <label>
           Target type
-          <select value={form.targetType} onChange={(event) => setForm({ ...form, targetType: event.target.value })}>
+          <select
+            value={form.targetType}
+            onChange={(event) => {
+              const targetType = event.target.value;
+              const targetSize = targetType.match(/\d+\s?cm/i)?.[0] ?? form.targetSize;
+              setForm({ ...form, targetType, targetSize });
+            }}
+          >
             {targetOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+          </select>
+        </label>
+        <label>
+          Target size
+          <select
+            value={form.targetSize}
+            onChange={(event) => {
+              const targetSize = event.target.value;
+              setForm({ ...form, targetSize, targetType: `WA ${targetSize}` });
+            }}
+          >
+            {[122, 100, 80, 60, 40].map((size) => {
+              const targetSize = `${size} cm`;
+              return <option key={size} value={targetSize}>{targetSize}</option>;
+            })}
           </select>
         </label>
         <label>
@@ -100,7 +122,7 @@ export default function NewSessionScreen({
         <>
           <div className="section-header compact-header">
             <h3>Current session</h3>
-            <span>{currentSession.targetType} • {currentSession.distance}m</span>
+            <span>{currentSession.targetType} • {currentSession.distance}m · {currentSession.targetSize}</span>
           </div>
           <div className="entry-methods">
             <div className="entry-card">

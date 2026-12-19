@@ -1,5 +1,144 @@
 import type { ArrowRecord, EndRecord, SessionRecord, SessionSummary } from './types';
 
+export type QuickStatsRecord = {
+  score: number;
+  maximum: number;
+  detail: string;
+};
+
+export type QuickStatsSummary = {
+  careerPoints: number;
+  careerArrows: number;
+  totalBullseyes: number;
+  distanceCategories: Array<{
+    distance: number;
+    targetSize: string;
+    bestRound: QuickStatsRecord | null;
+    bestTwoRound: QuickStatsRecord | null;
+    bestEnd: QuickStatsRecord | null;
+    roundMaximum: number;
+    twoRoundMaximum: number;
+    endMaximum: number;
+  }>;
+};
+
+export function isIndoorSession(session: SessionRecord): boolean {
+  return session.distance <= 30 && (session.arrowsPerEnd ?? 6) === 3;
+}
+
+function getBestRecord<T extends QuickStatsRecord>(records: T[]): T | null {
+  return records.reduce<T | null>((best, record) => (
+    !best || record.score / record.maximum > best.score / best.maximum ? record : best
+  ), null);
+}
+
+function getCompletedRounds(session: SessionRecord) {
+  const arrowsPerEnd = session.arrowsPerEnd ?? 6;
+  const endsPerRound = arrowsPerEnd === 3 ? 10 : 6;
+  const roundForEnd = (end: EndRecord) => (
+    end.roundNumber ?? Math.floor((end.endNumber - 1) / endsPerRound) + 1
+  );
+  const endsByRound = new Map<number, EndRecord[]>();
+
+  for (const end of session.ends) {
+    const roundNumber = roundForEnd(end);
+    endsByRound.set(roundNumber, [...(endsByRound.get(roundNumber) ?? []), end]);
+  }
+
+  return [...endsByRound.entries()]
+    .sort(([first], [second]) => first - second)
+    .flatMap(([roundNumber, ends]) => (
+      ends.length === endsPerRound && ends.every((end) => end.arrows.length === arrowsPerEnd)
+        ? [{
+          roundNumber,
+          score: ends.reduce((total, end) => total + end.totalScore, 0),
+          maximum: endsPerRound * arrowsPerEnd * 10,
+        }]
+        : []
+    ));
+}
+
+function getPairedRoundRecords(session: SessionRecord): QuickStatsRecord[] {
+  const rounds = getCompletedRounds(session);
+  const records: QuickStatsRecord[] = [];
+
+  for (let index = 0; index < rounds.length - 1; index += 1) {
+    const first = rounds[index];
+    const second = rounds[index + 1];
+    if (first.roundNumber % 2 !== 1 || second.roundNumber !== first.roundNumber + 1) continue;
+
+    records.push({
+      score: first.score + second.score,
+      maximum: first.maximum + second.maximum,
+      detail: `${session.targetType} · Rounds ${first.roundNumber}–${second.roundNumber}`,
+    });
+    index += 1;
+  }
+
+  return records;
+}
+
+function getCompletedEndRecords(session: SessionRecord): QuickStatsRecord[] {
+  const arrowsPerEnd = session.arrowsPerEnd ?? 6;
+  return session.ends
+    .filter((end) => end.arrows.length === arrowsPerEnd)
+    .map((end) => ({
+      score: end.totalScore,
+      maximum: arrowsPerEnd * 10,
+      detail: `${session.targetType} · End ${end.endNumber}`,
+    }));
+}
+
+function normalizeTargetSize(targetSize: string): string {
+  return targetSize.trim().replace(/\s+/g, ' ').replace(/(\d)\s+(cm|mm|in)\b/i, '$1$2').toLowerCase();
+}
+
+export function getQuickStats(sessions: SessionRecord[]): QuickStatsSummary {
+  const allArrows = sessions.flatMap((session) => session.ends.flatMap((end) => end.arrows));
+  const categoryKeys = [...new Set(sessions.map((session) => (
+    `${session.distance}|${normalizeTargetSize(session.targetSize)}`
+  )))];
+
+  return {
+    careerPoints: sessions.reduce(
+      (total, session) => total + session.ends.reduce((sessionTotal, end) => sessionTotal + end.totalScore, 0),
+      0,
+    ),
+    careerArrows: allArrows.length,
+    totalBullseyes: allArrows.filter((arrow) => arrow.score >= 9).length,
+    distanceCategories: categoryKeys.map((key) => {
+      const [distanceText, targetSizeKey] = key.split('|');
+      const distance = Number(distanceText);
+      const categorySessions = sessions.filter((session) => (
+        session.distance === distance
+        && normalizeTargetSize(session.targetSize) === targetSizeKey
+      ));
+      const roundRecords = categorySessions.flatMap((session) => (
+        getCompletedRounds(session).map((round) => ({
+          score: round.score,
+          maximum: round.maximum,
+          detail: `${session.targetType} · Round ${round.roundNumber}`,
+        }))
+      ));
+      const twoRoundRecords = categorySessions.flatMap(getPairedRoundRecords);
+      const endRecords = categorySessions.flatMap(getCompletedEndRecords);
+      const arrowsPerEnd = categorySessions[0]?.arrowsPerEnd ?? 6;
+      const endsPerRound = arrowsPerEnd === 3 ? 10 : 6;
+
+      return {
+        distance,
+        targetSize: categorySessions[0]?.targetSize ?? 'Unspecified',
+        bestRound: getBestRecord(roundRecords),
+        bestTwoRound: getBestRecord(twoRoundRecords),
+        bestEnd: getBestRecord(endRecords),
+        roundMaximum: endsPerRound * arrowsPerEnd * 10,
+        twoRoundMaximum: endsPerRound * arrowsPerEnd * 20,
+        endMaximum: arrowsPerEnd * 10,
+      };
+    }).sort((a, b) => a.distance - b.distance || a.targetSize.localeCompare(b.targetSize)),
+  };
+}
+
 export function getAllArrows(session: SessionRecord): ArrowRecord[] {
   return session.ends.flatMap((end) => end.arrows);
 }
@@ -16,44 +155,47 @@ export function getScoreDistribution(arrows: ArrowRecord[]): Record<string, numb
 }
 
 export function calculateCentroid(arrows: ArrowRecord[]): { x: number; y: number } {
-  if (arrows.length === 0) return { x: 0, y: 0 };
+  const positionedArrows = arrows.filter((arrow) => arrow.coordinatesRecorded !== false);
+  if (positionedArrows.length === 0) return { x: 0, y: 0 };
 
-  const xTotal = arrows.reduce((total, arrow) => total + arrow.x, 0);
-  const yTotal = arrows.reduce((total, arrow) => total + arrow.y, 0);
+  const xTotal = positionedArrows.reduce((total, arrow) => total + arrow.x, 0);
+  const yTotal = positionedArrows.reduce((total, arrow) => total + arrow.y, 0);
 
   return {
-    x: xTotal / arrows.length,
-    y: yTotal / arrows.length,
+    x: xTotal / positionedArrows.length,
+    y: yTotal / positionedArrows.length,
   };
 }
 
 export function calculateGroupSize(arrows: ArrowRecord[]): number {
-  if (arrows.length < 2) return 0;
-  const centroid = calculateCentroid(arrows);
-  const distances = arrows.map((arrow) => Math.hypot(arrow.x - centroid.x, arrow.y - centroid.y));
+  const positionedArrows = arrows.filter((arrow) => arrow.coordinatesRecorded !== false);
+  if (positionedArrows.length < 2) return 0;
+  const centroid = calculateCentroid(positionedArrows);
+  const distances = positionedArrows.map((arrow) => Math.hypot(arrow.x - centroid.x, arrow.y - centroid.y));
   return distances.reduce((total, value) => total + value, 0) / distances.length;
 }
 
 export function calculateExtremeSpread(arrows: ArrowRecord[]): number {
-  if (arrows.length < 2) return 0;
-  const distances = arrows.map((arrow) => Math.hypot(arrow.x, arrow.y));
+  const positionedArrows = arrows.filter((arrow) => arrow.coordinatesRecorded !== false);
+  if (positionedArrows.length < 2) return 0;
+  const distances = positionedArrows.map((arrow) => Math.hypot(arrow.x, arrow.y));
   return Math.max(...distances) - Math.min(...distances);
 }
 
 export function calculateHorizontalDeviation(arrows: ArrowRecord[]): number {
-  if (arrows.length === 0) return 0;
+  if (!arrows.some((arrow) => arrow.coordinatesRecorded !== false)) return 0;
   const centroid = calculateCentroid(arrows);
   return Math.abs(centroid.x);
 }
 
 export function calculateVerticalDeviation(arrows: ArrowRecord[]): number {
-  if (arrows.length === 0) return 0;
+  if (!arrows.some((arrow) => arrow.coordinatesRecorded !== false)) return 0;
   const centroid = calculateCentroid(arrows);
   return Math.abs(centroid.y);
 }
 
 export function calculateRadialDistance(arrows: ArrowRecord[]): number {
-  if (arrows.length === 0) return 0;
+  if (!arrows.some((arrow) => arrow.coordinatesRecorded !== false)) return 0;
   const centroid = calculateCentroid(arrows);
   return Math.hypot(centroid.x, centroid.y);
 }
@@ -67,21 +209,21 @@ export function calculateStandardDeviation(arrows: ArrowRecord[]): number {
 }
 
 export function calculateLeftRightBias(arrows: ArrowRecord[]): number {
-  if (arrows.length === 0) return 0;
-  const xValues = arrows.map((arrow) => arrow.x);
+  const xValues = arrows.filter((arrow) => arrow.coordinatesRecorded !== false).map((arrow) => arrow.x);
+  if (xValues.length === 0) return 0;
   return xValues.reduce((total, value) => total + value, 0) / xValues.length;
 }
 
 export function calculateHighLowBias(arrows: ArrowRecord[]): number {
-  if (arrows.length === 0) return 0;
-  const yValues = arrows.map((arrow) => arrow.y);
+  const yValues = arrows.filter((arrow) => arrow.coordinatesRecorded !== false).map((arrow) => arrow.y);
+  if (yValues.length === 0) return 0;
   return yValues.reduce((total, value) => total + value, 0) / yValues.length;
 }
 
 export function summarizeSession(session: SessionRecord): SessionSummary {
   const arrows = getAllArrows(session);
   const ends = session.ends;
-  const totalScore = arrows.reduce((total, arrow) => total + arrow.score, 0);
+  const totalScore = ends.reduce((total, end) => total + end.totalScore, 0);
   const averageArrowScore = arrows.length ? totalScore / arrows.length : 0;
   const averageEndScore = ends.length ? totalScore / ends.length : 0;
   const scoreDistribution = getScoreDistribution(arrows);
