@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { buildDemoVisionDetection, buildFallbackAiInsight, validateAiInsight } from './lib/ai';
+import { detectArrows, buildFallbackAiInsight, validateAiInsight } from './lib/ai';
 import { sortSessionsByDate, summarizeSession } from './lib/statistics';
+import { normalizePointFromTargetImage, scoreArrowAtNormalizedDistance } from './lib/target';
 import type { ArrowRecord, SessionRecord } from './lib/types';
 import ActiveTrainingSessionScreen from './screens/ActiveTrainingSessionScreen';
 import LoginScreen from './screens/LoginScreen';
@@ -37,7 +38,8 @@ function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [statsCollapsed, setStatsCollapsed] = useState(false);
   const [analysis, setAnalysis] = useState<any>(null);
-  const [visionPreview, setVisionPreview] = useState<any>(null);
+  const [visionPreview, setVisionPreview] = useState<ArrowRecord[] | null>(null);
+  const [visionLoading, setVisionLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -111,6 +113,7 @@ function App() {
 
     setArrows([]);
     setSelectedArrowId(null);
+    setVisionPreview(null);
     await loadSessions();
   };
 
@@ -141,6 +144,7 @@ function App() {
       setSessions((current) => sortSessionsByDate([...current, created]));
       setCurrentSessionId(created.id);
       setArrows([]);
+      setVisionPreview(null);
       setViewMode('session');
       setActiveTab('new');
       await loadSessions();
@@ -170,6 +174,7 @@ function App() {
         setCurrentSessionId(null);
         setArrows([]);
         setSelectedArrowId(null);
+        setVisionPreview(null);
         setViewMode('setup');
         setActiveTab('history');
       }
@@ -178,37 +183,61 @@ function App() {
     }
   };
 
-  const runVisionAnalysis = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const runVisionAnalysis = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const image = new Image();
-      image.src = String(reader.result);
-      image.onload = async () => {
-        const preview = buildDemoVisionDetection(image.width, image.height);
-        setVisionPreview(preview);
+    try {
+      setError('');
+      setVisionPreview(null);
+      setVisionLoading(true);
 
-        try {
-          const response = await fetch('/api/vision/analyze', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ width: image.width, height: image.height, imageData: String(reader.result) }),
-          });
+      const detection = await detectArrows(file);
+      const detectedArrows = detection.arrows.map((arrow, index) => {
+        const { radialDistance, ...point } = normalizePointFromTargetImage(
+          arrow.x,
+          arrow.y,
+          detection.target.center.x,
+          detection.target.center.y,
+          detection.target.radius,
+        );
 
-          if (!response.ok) {
-            throw new Error('Vision request failed');
-          }
+        return {
+          id: crypto.randomUUID(),
+          arrowNumber: arrows.length + index + 1,
+          ...point,
+          score: scoreArrowAtNormalizedDistance(radialDistance),
+          detectionMethod: 'ai' as const,
+          coordinatesRecorded: true,
+          confidence: arrow.confidence,
+        };
+      });
+      setVisionPreview(detectedArrows);
+    } catch (error) {
+      console.error('Vision analysis failed:', error);
+      setVisionPreview(null);
+      setError('Unable to analyze target image. Check that GEMMA is available and the photo contains a visible target.');
+    } finally {
+      setVisionLoading(false);
+      event.target.value = '';
+    }
+  };
 
-          const body = await response.json();
-          setVisionPreview(body);
-        } catch (error) {
-          setVisionPreview(preview);
-        }
-      };
-    };
-    reader.readAsDataURL(file);
+  const applyVisionDetections = () => {
+    if (!visionPreview?.length || arrows.length + visionPreview.length > arrowsPerEnd) return;
+
+    setArrows((current) => [
+      ...current,
+      ...visionPreview.map((arrow, index) => ({
+        ...arrow,
+        arrowNumber: current.length + index + 1,
+      })),
+    ]);
+    setSelectedArrowId(null);
+    setVisionPreview(null);
+    setError('');
   };
 
   const handleAiReview = async () => {
@@ -299,7 +328,10 @@ function App() {
             totalPossibleScore={totalPossibleScore}
             runningAverage={runningAverage}
             visionPreview={visionPreview}
+            visionLoading={visionLoading}
+            visionError={error}
             onVisionAnalysis={runVisionAnalysis}
+            onApplyVisionDetections={applyVisionDetections}
             onSaveEnd={saveEnd}
           />
         </div>
@@ -392,9 +424,11 @@ function App() {
               setSelectedArrowId={setSelectedArrowId}
               arrowsPerEnd={arrowsPerEnd}
               loading={loading}
+              visionLoading={visionLoading}
               visionPreview={visionPreview}
               onCreateSession={createSession}
               onVisionAnalysis={runVisionAnalysis}
+              onApplyVisionDetections={applyVisionDetections}
               onSaveEnd={saveEnd}
             />
           ) : null}

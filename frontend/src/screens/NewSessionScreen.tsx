@@ -15,9 +15,11 @@ type NewSessionScreenProps = {
   setSelectedArrowId: Dispatch<SetStateAction<string | null>>;
   arrowsPerEnd: number;
   loading: boolean;
-  visionPreview: unknown;
+  visionLoading: boolean;
+  visionPreview: ArrowRecord[] | null;
   onCreateSession: () => void;
   onVisionAnalysis: (event: ChangeEvent<HTMLInputElement>) => void;
+  onApplyVisionDetections: () => void;
   onSaveEnd: () => void;
 };
 
@@ -31,9 +33,11 @@ export default function NewSessionScreen({
   setSelectedArrowId,
   arrowsPerEnd,
   loading,
+  visionLoading,
   visionPreview,
   onCreateSession,
   onVisionAnalysis,
+  onApplyVisionDetections,
   onSaveEnd,
 }: NewSessionScreenProps) {
   return (
@@ -129,6 +133,7 @@ export default function NewSessionScreen({
               <h4>Manual entry</h4>
               <TargetEditor
                 arrows={arrows}
+                previewArrows={visionPreview ?? undefined}
                 setArrows={setArrows}
                 selectedArrowId={selectedArrowId}
                 setSelectedArrowId={setSelectedArrowId}
@@ -137,11 +142,36 @@ export default function NewSessionScreen({
             </div>
             <div className="entry-card">
               <h4>Photo analysis</h4>
-              <input type="file" accept="image/*" capture="environment" onChange={onVisionAnalysis} />
+              <input type="file" accept="image/*" capture="environment" onChange={onVisionAnalysis} disabled={visionLoading} />
+              {visionLoading ? <p className="muted" role="status">Analyzing target photo…</p> : null}
               {visionPreview ? (
                 <div className="vision-preview">
-                  <h5>Detected target</h5>
-                  <pre>{JSON.stringify(visionPreview, null, 2)}</pre>
+                  <h5>{visionPreview.length} impact{visionPreview.length === 1 ? '' : 's'} detected</h5>
+                  {visionPreview.length ? (
+                    <>
+                      <p className="muted">Previewed on the target. Review before adding these arrows to the end.</p>
+                      <ul className="vision-confidence-list">
+                        {visionPreview.map((arrow) => (
+                          <li key={arrow.id}>
+                            Arrow {arrow.arrowNumber} · {arrow.score} pts · {Math.round((arrow.confidence ?? 0) * 100)}% detection confidence
+                          </li>
+                        ))}
+                      </ul>
+                      <button
+                        type="button"
+                        className="primary"
+                        onClick={onApplyVisionDetections}
+                        disabled={arrows.length + visionPreview.length > arrowsPerEnd}
+                      >
+                        {arrows.length + visionPreview.length > arrowsPerEnd
+                          ? `Need room for ${visionPreview.length} arrows`
+                          : 'Add detected arrows'}
+                      </button>
+                      {arrows.length + visionPreview.length > arrowsPerEnd ? (
+                        <p className="muted">Clear some current arrows before adding all detections.</p>
+                      ) : null}
+                    </>
+                  ) : <p className="muted">No arrows were identified in this photo.</p>}
                 </div>
               ) : <p className="muted">Upload a target photo to review AI-detected impacts.</p>}
             </div>

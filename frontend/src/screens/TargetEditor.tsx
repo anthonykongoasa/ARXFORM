@@ -4,13 +4,14 @@ import { isArrowLimitReached, normalizePointFromPixels, scoreArrow, clampNormali
 
 type TargetEditorProps = {
   arrows: ArrowRecord[];
+  previewArrows?: ArrowRecord[];
   setArrows: React.Dispatch<React.SetStateAction<ArrowRecord[]>>;
   selectedArrowId: string | null;
   setSelectedArrowId: React.Dispatch<React.SetStateAction<string | null>>;
   arrowsPerEnd: number;
 };
 
-export default function TargetEditor({ arrows, setArrows, selectedArrowId, setSelectedArrowId, arrowsPerEnd }: TargetEditorProps) {
+export default function TargetEditor({ arrows, previewArrows = [], setArrows, selectedArrowId, setSelectedArrowId, arrowsPerEnd }: TargetEditorProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragIdRef = useRef<string | null>(null);
   const limitReached = isArrowLimitReached(arrows.length, arrowsPerEnd);
@@ -68,6 +69,20 @@ export default function TargetEditor({ arrows, setArrows, selectedArrowId, setSe
           <circle key={ring.radius} cx="150" cy="150" r={ring.radius} className="target-ring" fill={ring.color} stroke={ring.stroke} strokeWidth={1.5} />
         ))}
         <text x="150" y="152" textAnchor="middle" className="target-x-ring-label">X</text>
+        {previewArrows.map((arrow) => (
+          <g
+            key={arrow.id}
+            transform={`translate(${150 + arrow.x * TARGET_FACE_RADIUS}, ${150 - arrow.y * TARGET_FACE_RADIUS})`}
+            className="arrow ai-preview"
+            aria-hidden="true"
+          >
+            <g className="arrow-marker-x" transform="scale(1.05)">
+              <line x1="-7" y1="-7" x2="7" y2="7" />
+              <line x1="-7" y1="7" x2="7" y2="-7" />
+            </g>
+            <text y={-14} textAnchor="middle" className="arrow-number">{arrow.arrowNumber}</text>
+          </g>
+        ))}
         {arrows.map((arrow, index) => (
           <g
             key={arrow.id}
@@ -87,7 +102,7 @@ export default function TargetEditor({ arrows, setArrows, selectedArrowId, setSe
               <line x1="-7" y1="-7" x2="7" y2="7" />
               <line x1="-7" y1="7" x2="7" y2="-7" />
             </g>
-            <text y={-14} textAnchor="middle" className="arrow-number">{index + 1}</text>
+            <text y={-14} textAnchor="middle" className="arrow-number">{arrow.arrowNumber || index + 1}</text>
           </g>
         ))}
       </svg>

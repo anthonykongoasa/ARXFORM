@@ -5834,12 +5834,12 @@
       "id": "50000000-0000-4000-8000-000000000003",
       "date": "2025-02-15T12:00:00.000Z",
       "distance": 18,
-      "targetType": "GAA JOAD INDOOR \u00b7 40 cm",
+      "targetType": "GAA JOAD INDOOR · 40 cm",
       "bowDivision": "Not specified",
       "sessionType": "Tournament",
       "arrowsPerEnd": 3,
       "plannedEnds": 20,
-      "notes": "GAA JOAD INDOOR \u00b7 February 2025 (exact day not provided; source scorecard labeled Indoor State 2025). Indoor round: 40 cm target at 18 m. Round 1: 154 points; Round 2: 149 points. Day of month was not supplied; date is approximated as the 15th.",
+      "notes": "GAA JOAD INDOOR · February 2025 (exact day not provided; source scorecard labeled Indoor State 2025). Indoor round: 40 cm target at 18 m. Round 1: 154 points; Round 2: 149 points. Day of month was not supplied; date is approximated as the 15th.",
       "weatherInfo": "",
       "equipmentConfig": "",
       "ends": [
@@ -6610,12 +6610,12 @@
       "id": "50000000-0000-4000-8000-000000000001",
       "date": "2026-02-15T12:00:00.000Z",
       "distance": 18,
-      "targetType": "Indoor Nationals \u00b7 40 cm",
+      "targetType": "Indoor Nationals · 40 cm",
       "bowDivision": "Not specified",
       "sessionType": "Tournament",
       "arrowsPerEnd": 3,
       "plannedEnds": 40,
-      "notes": "Indoor Nationals \u00b7 February 2026 (exact day not provided). Indoor round: 40 cm target at 18 m. Round 1: 174 points; Round 2: 204 points; Round 3: 200 points; Round 4: 175 points. Day of month was not supplied; date is approximated as the 15th.",
+      "notes": "Indoor Nationals · February 2026 (exact day not provided). Indoor round: 40 cm target at 18 m. Round 1: 174 points; Round 2: 204 points; Round 3: 200 points; Round 4: 175 points. Day of month was not supplied; date is approximated as the 15th.",
       "weatherInfo": "",
       "equipmentConfig": "",
       "ends": [
@@ -8186,12 +8186,12 @@
       "id": "50000000-0000-4000-8000-000000000002",
       "date": "2026-03-15T12:00:00.000Z",
       "distance": 18,
-      "targetType": "GAA JOAD INDOOR \u00b7 40 cm",
+      "targetType": "GAA JOAD INDOOR · 40 cm",
       "bowDivision": "Not specified",
       "sessionType": "Tournament",
       "arrowsPerEnd": 3,
       "plannedEnds": 20,
-      "notes": "GAA JOAD INDOOR \u00b7 March 2026 (exact day not provided; source scorecard labeled Indoor State 2026). Indoor round: 40 cm target at 18 m. Round 1: 153 points; Round 2: 189 points. Day of month was not supplied; date is approximated as the 15th.",
+      "notes": "GAA JOAD INDOOR · March 2026 (exact day not provided; source scorecard labeled Indoor State 2026). Indoor round: 40 cm target at 18 m. Round 1: 153 points; Round 2: 189 points. Day of month was not supplied; date is approximated as the 15th.",
       "weatherInfo": "",
       "equipmentConfig": "",
       "ends": [
@@ -8957,6 +8957,21 @@
         }
       ],
       "targetSize": "40 cm"
+    },
+    {
+      "id": "8ae7810b-1a8a-44d6-9952-2421cc5fc704",
+      "date": "2026-12-20T03:12:29.387Z",
+      "distance": 50,
+      "targetSize": "122 cm",
+      "targetType": "WA 122 cm",
+      "bowDivision": "Olympic Recurve",
+      "sessionType": "Practice",
+      "arrowsPerEnd": 6,
+      "plannedEnds": 12,
+      "notes": "",
+      "weatherInfo": "",
+      "equipmentConfig": "",
+      "ends": []
     }
   ]
 }

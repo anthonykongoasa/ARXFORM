@@ -1,4 +1,9 @@
+
 import { z } from 'zod';
+
+// ==========================================
+// AI SESSION INSIGHTS
+// ==========================================
 
 const aiObservationSchema = z.object({
   observations: z.array(z.string()),
@@ -16,27 +21,78 @@ export function validateAiInsight(payload: unknown): AIInsight {
 
 export function buildFallbackAiInsight(): AIInsight {
   return {
-    observations: ['The app is in offline mode. No Gemini key is configured.', 'Session data is still available for manual review.'],
-    trends: ['Trend analysis is available in the local statistics engine.'],
-    changes: ['Use the session history and score comparison tools to review recent progress.'],
-    possible_explanations: ['The data is incomplete without a configured AI service.'],
-    suggested_focus: ['Review the score distribution and end-by-end consistency in the current session.'],
+    observations: [
+      'AI analysis is currently unavailable.',
+      'Session data is still available for manual review.',
+    ],
+    trends: [
+      'Trend analysis is available in the local statistics engine.',
+    ],
+    changes: [
+      'Use session history and score comparisons to review progress.',
+    ],
+    possible_explanations: [
+      'Additional AI analysis is needed to interpret these results.',
+    ],
+    suggested_focus: [
+      'Review score distribution and end-by-end consistency.',
+    ],
   };
 }
 
-export function buildDemoVisionDetection(width: number, height: number) {
-  const centerX = width / 2;
-  const centerY = height / 2;
+// ==========================================
+// COMPUTER VISION
+// ==========================================
 
-  return {
-    target: {
-      center: { x: centerX, y: centerY },
-      radius: Math.min(width, height) * 0.42,
-    },
-    arrows: [
-      { x: centerX + 60, y: centerY - 38, confidence: 0.95 },
-      { x: centerX - 26, y: centerY + 70, confidence: 0.88 },
-      { x: centerX + 110, y: centerY + 105, confidence: 0.81 },
-    ],
-  };
+const visionDetectionSchema = z.object({
+  target: z.object({
+    center: z.object({
+      x: z.number().finite(),
+      y: z.number().finite(),
+    }),
+    radius: z.number().positive().finite(),
+  }),
+
+  arrows: z.array(
+    z.object({
+      x: z.number().finite(),
+      y: z.number().finite(),
+      confidence: z.number().min(0).max(1),
+    })
+  ),
+});
+
+export type VisionDetection = z.infer<typeof visionDetectionSchema>;
+
+export function validateVisionDetection(
+  payload: unknown
+): VisionDetection {
+  return visionDetectionSchema.parse(payload);
+}
+
+/**
+ * Sends a target photograph to the backend
+ * for AI vision analysis.
+ */
+export async function detectArrows(
+  image: File
+): Promise<VisionDetection> {
+  const formData = new FormData();
+
+  formData.append('image', image);
+
+  const response = await fetch('/api/ai/vision', {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `Vision analysis failed: ${response.status}`
+    );
+  }
+
+  const payload: unknown = await response.json();
+
+  return visionDetectionSchema.parse(payload);
 }

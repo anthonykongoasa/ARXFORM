@@ -53,7 +53,10 @@ export function getTargetRing(x: number, y: number): string {
 }
 
 export function scoreArrow(x: number, y: number): number {
-  const distance = Math.sqrt(x * x + y * y);
+  return scoreArrowAtNormalizedDistance(Math.hypot(x, y));
+}
+
+export function scoreArrowAtNormalizedDistance(distance: number): number {
   if (distance > TARGET_OUTER_RADIUS) return 0;
 
   for (let i = 0; i < ringBoundaries.length; i += 1) {
@@ -74,5 +77,28 @@ export function normalizePointFromPixels(px: number, py: number, width: number, 
   return {
     x: clampNormalized(x),
     y: clampNormalized(y),
+  };
+}
+
+export function normalizePointFromTargetImage(
+  px: number,
+  py: number,
+  centerX: number,
+  centerY: number,
+  radius: number,
+): { x: number; y: number; radialDistance: number } {
+  if (!Number.isFinite(radius) || radius <= 0) {
+    throw new Error('Target radius must be a positive number.');
+  }
+
+  const deltaX = px - centerX;
+  const deltaY = centerY - py;
+  const angle = Math.atan2(deltaY, deltaX);
+  const radialDistance = Math.hypot(deltaX, deltaY) / radius;
+
+  return {
+    x: radialDistance * Math.cos(angle),
+    y: radialDistance * Math.sin(angle),
+    radialDistance,
   };
 }
