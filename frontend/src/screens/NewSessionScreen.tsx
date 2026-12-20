@@ -130,7 +130,7 @@ export default function NewSessionScreen({
                               onScorecardScoreChange(endIndex, arrowIndex, value);
                             }}
                           />
-                          <small>{Math.round(arrow.confidence * 100)}% read confidence{arrow.isX ? ' · X' : ''}</small>
+                          {arrow.isX ? <small>X</small> : null}
                         </label>
                       ))}
                     </div>
