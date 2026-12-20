@@ -8,12 +8,17 @@ type ShotAnalysisScreenProps = {
   sessions: SessionRecord[];
   analysis: AIInsight | null;
   onReview: () => void;
+  initialSessionId?: string | null;
 };
 
-export default function ShotAnalysisScreen({ sessions, analysis, onReview }: ShotAnalysisScreenProps) {
-  const [environment, setEnvironment] = useState<'outdoor' | 'indoor'>('outdoor');
-  const [selectedSetup, setSelectedSetup] = useState<string | null>(null);
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+export default function ShotAnalysisScreen({ sessions, analysis, onReview, initialSessionId }: ShotAnalysisScreenProps) {
+  const initialSession = sessions.find((entry) => entry.id === initialSessionId) ?? null;
+  const initialSetup = initialSession ? `${initialSession.distance}m · ${initialSession.targetSize}` : null;
+  const [environment, setEnvironment] = useState<'outdoor' | 'indoor'>(
+    initialSession && isIndoorSession(initialSession) ? 'indoor' : 'outdoor',
+  );
+  const [selectedSetup, setSelectedSetup] = useState<string | null>(initialSetup);
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(initialSession?.id ?? null);
 
   if (!sessions.length) return <p className="muted">Create a session to view analytics.</p>;
 
@@ -28,7 +33,9 @@ export default function ShotAnalysisScreen({ sessions, analysis, onReview }: Sho
   const selectedSession = selectableSessions.find((entry) => entry.id === selectedSessionId)
     ?? selectableSessions[selectableSessions.length - 1]
     ?? null;
-  const allEnds = matchingSessions.flatMap((entry) => entry.ends);
+  const isFocusedSession = Boolean(initialSessionId && selectedSession?.id === initialSessionId);
+  const analysisSessions = isFocusedSession && selectedSession ? [selectedSession] : matchingSessions;
+  const allEnds = analysisSessions.flatMap((entry) => entry.ends);
   const totalScore = allEnds.reduce((total, end) => total + end.totalScore, 0);
   const totalArrows = allEnds.reduce((total, end) => total + end.arrows.length, 0);
   const averageArrowScore = totalArrows ? totalScore / totalArrows : 0;
@@ -77,7 +84,7 @@ export default function ShotAnalysisScreen({ sessions, analysis, onReview }: Sho
         ) : activeSetup ? <span className="analysis-setup-label">{activeSetup}</span> : null}
       </div>
       <div className="stats-grid">
-        <StatCard label="Sessions" value={`${matchingSessions.length}`} />
+        <StatCard label="Sessions" value={`${analysisSessions.length}`} />
         <StatCard label="Ends scored" value={`${allEnds.length}`} />
         <StatCard label="Total score" value={`${totalScore}`} />
         <StatCard label="Average arrow" value={averageArrowScore.toFixed(3)} />
@@ -86,9 +93,12 @@ export default function ShotAnalysisScreen({ sessions, analysis, onReview }: Sho
       <div className="chart-card">
         <h3>{environment === 'indoor' ? 'Indoor' : 'Outdoor'} scores by round</h3>
         <p className="section-description">
-          One point per round, summing all ends, across {matchingSessions.length} matching sessions at {activeSetup ?? 'this setup'}. The score axis is zoomed to make round-to-round changes easier to see.
+          {isFocusedSession
+            ? `Showing this session’s round scores at ${activeSetup ?? 'this setup'}.`
+            : `One point per round, summing all ends, across ${matchingSessions.length} matching sessions at ${activeSetup ?? 'this setup'}.`
+          } The score axis is zoomed to make round-to-round changes easier to see.
         </p>
-        <ScoreChart sessions={matchingSessions} />
+        <ScoreChart sessions={analysisSessions} />
       </div>
       <div className="round-history">
         <div className="section-header">

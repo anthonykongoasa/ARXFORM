@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { detectArrows, buildFallbackAiInsight, validateAiInsight } from './lib/ai';
+import { detectArrows, readScorecard, buildFallbackAiInsight, validateAiInsight, type ScorecardExtraction } from './lib/ai';
 import { sortSessionsByDate, summarizeSession } from './lib/statistics';
 import { normalizePointFromTargetImage, scoreArrowAtNormalizedDistance } from './lib/target';
-import type { ArrowRecord, SessionRecord } from './lib/types';
+import type { ArrowRecord, SessionDetailsUpdate, SessionRecord } from './lib/types';
 import ActiveTrainingSessionScreen from './screens/ActiveTrainingSessionScreen';
 import LoginScreen from './screens/LoginScreen';
 import NewSessionScreen from './screens/NewSessionScreen';
 import PastSessionsScreen from './screens/PastSessionsScreen';
+import PrintableScorecard from './screens/PrintableScorecard';
 import ShotAnalysisScreen from './screens/ShotAnalysisScreen';
 import ScreensDirectory from './screens/ScreensDirectory';
 import { QuickStats, StatCard } from './screens/WorkspaceWidgets';
@@ -40,10 +41,17 @@ function App() {
   const [analysis, setAnalysis] = useState<any>(null);
   const [visionPreview, setVisionPreview] = useState<ArrowRecord[] | null>(null);
   const [visionLoading, setVisionLoading] = useState(false);
+  const [scorecardImport, setScorecardImport] = useState<ScorecardExtraction | null>(null);
+  const [scorecardLoading, setScorecardLoading] = useState(false);
+  const [scorecardError, setScorecardError] = useState('');
+  const [scorecardDate, setScorecardDate] = useState('');
+  const [printableSessionId, setPrintableSessionId] = useState<string | null>(null);
+  const [analysisSessionId, setAnalysisSessionId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const currentSession = sessions.find((session) => session.id === currentSessionId) ?? null;
+  const printableSession = sessions.find((session) => session.id === printableSessionId) ?? null;
   const arrowsPerEnd = currentSession?.arrowsPerEnd ?? sessionForm.arrowsPerEnd;
   const plannedEnds = currentSession?.plannedEnds ?? sessionForm.ends;
   const currentEndNumber = (currentSession?.ends.length ?? 0) + 1;
@@ -122,6 +130,24 @@ function App() {
       setError('Enter a whole number of planned ends greater than zero.');
       return;
     }
+    if (scorecardImport) {
+      if (scorecardImport.ends.length === 0) {
+        setError('The scorecard did not contain any readable ends.');
+        return;
+      }
+      if (scorecardImport.ends.length > sessionForm.ends) {
+        setError('Planned ends must include every end from the imported scorecard.');
+        return;
+      }
+      if (scorecardImport.ends.some((end) => end.arrows.length > sessionForm.arrowsPerEnd)) {
+        setError('Increase arrows per end to include all arrows extracted from the scorecard.');
+        return;
+      }
+      if (scorecardImport.ends.some((end) => end.arrows.length === 0 || end.arrows.some((arrow) => arrow.score === null))) {
+        setError('Review the imported scorecard and fill in every unreadable arrow score before creating the session.');
+        return;
+      }
+    }
 
     setLoading(true);
     setError('');
@@ -132,12 +158,24 @@ function App() {
         body: JSON.stringify({
           ...sessionForm,
           plannedEnds: sessionForm.ends,
-          date: new Date().toISOString(),
+          date: scorecardImport && scorecardDate
+            ? new Date(`${scorecardDate}T12:00:00`).toISOString()
+            : new Date().toISOString(),
+          ends: scorecardImport?.ends.map((end, endIndex) => ({
+            endNumber: endIndex + 1,
+            roundNumber: end.roundNumber ?? undefined,
+            arrows: end.arrows.map((arrow) => ({
+              score: arrow.score,
+              isX: arrow.isX,
+              confidence: arrow.confidence,
+            })),
+          })) ?? [],
         }),
       });
 
       if (!response.ok) {
-        throw new Error('Create session failed');
+        const body = await response.json();
+        throw new Error(typeof body.message === 'string' ? body.message : 'Create session failed.');
       }
 
       const created = await response.json();
@@ -145,14 +183,69 @@ function App() {
       setCurrentSessionId(created.id);
       setArrows([]);
       setVisionPreview(null);
+      setScorecardImport(null);
+      setScorecardDate('');
       setViewMode('session');
       setActiveTab('new');
       await loadSessions();
-    } catch (err) {
-      setError('Unable to create the training session.');
+    } catch (createError) {
+      setError(createError instanceof Error ? createError.message : 'Unable to create the training session.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const runScorecardImport = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setScorecardError('');
+    setScorecardImport(null);
+    setScorecardLoading(true);
+    try {
+      const extraction = await readScorecard(file);
+      setScorecardImport(extraction);
+      setScorecardDate(extraction.date ?? '');
+
+      const sizeMatch = `${extraction.targetSize ?? ''} ${extraction.targetType ?? ''}`.match(/\b(40|60|80|100|122)\s*cm\b/i);
+      const maxArrowsInEnd = Math.max(0, ...extraction.ends.map((end) => end.arrows.length));
+      setSessionForm((current) => ({
+        ...current,
+        distance: extraction.distance ?? current.distance,
+        targetSize: sizeMatch ? `${sizeMatch[1]} cm` : current.targetSize,
+        targetType: extraction.targetType ?? (sizeMatch ? `WA ${sizeMatch[1]} cm` : current.targetType),
+        arrowsPerEnd: extraction.arrowsPerEnd ?? (maxArrowsInEnd || current.arrowsPerEnd),
+        ends: Math.max(1, extraction.ends.length),
+      }));
+    } catch (error) {
+      console.error('Scorecard reading failed:', error);
+      setScorecardError(error instanceof Error
+        ? error.message
+        : 'Unable to read this scorecard. Check that GEMMA is available and the file is legible.');
+    } finally {
+      setScorecardLoading(false);
+      event.target.value = '';
+    }
+  };
+
+  const updateScorecardArrowScore = (
+    endIndex: number,
+    arrowIndex: number,
+    score: number | null
+  ) => {
+    setScorecardImport((current) => current ? ({
+      ...current,
+      ends: current.ends.map((end, currentEndIndex) => currentEndIndex === endIndex
+        ? {
+            ...end,
+            arrows: end.arrows.map((arrow, currentArrowIndex) => currentArrowIndex === arrowIndex
+              ? { ...arrow, score, isX: score === 10 && arrow.isX }
+              : arrow),
+          }
+        : end),
+    }) : current);
   };
 
   const deleteSession = async (sessionId: string) => {
@@ -181,6 +274,32 @@ function App() {
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : 'Unable to delete the session.');
     }
+  };
+
+  const updateSession = async (sessionId: string, updates: SessionDetailsUpdate) => {
+    const response = await fetch(`/api/sessions/${sessionId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates),
+    });
+
+    if (!response.ok) {
+      const body = await response.json();
+      throw new Error(typeof body.message === 'string' ? body.message : 'Unable to update the session.');
+    }
+
+    const updatedSession: SessionRecord = await response.json();
+    setSessions((current) => sortSessionsByDate(
+      current.map((session) => session.id === sessionId ? updatedSession : session)
+    ));
+  };
+
+  const openSessionAnalysis = (sessionId: string) => {
+    setCurrentSessionId(sessionId);
+    setAnalysisSessionId(sessionId);
+    setAnalysis(null);
+    setViewMode('setup');
+    setActiveTab('analysis');
   };
 
   const runVisionAnalysis = async (
@@ -279,6 +398,15 @@ function App() {
     return <LoginScreen onContinue={continueToDemo} />;
   }
 
+  if (printableSession) {
+    return (
+      <PrintableScorecard
+        session={printableSession}
+        onClose={() => setPrintableSessionId(null)}
+      />
+    );
+  }
+
   if (viewMode === 'session' && currentSession) {
     return (
       <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
@@ -365,7 +493,10 @@ function App() {
         activeTab={activeTab}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((collapsed) => !collapsed)}
-        onSelect={setActiveTab}
+        onSelect={(tab) => {
+          setAnalysisSessionId(null);
+          setActiveTab(tab);
+        }}
       />
       <div className="workspace-main">
         <header className="topbar">
@@ -426,6 +557,18 @@ function App() {
               loading={loading}
               visionLoading={visionLoading}
               visionPreview={visionPreview}
+              scorecardImport={scorecardImport}
+              scorecardLoading={scorecardLoading}
+              scorecardError={scorecardError}
+              scorecardDate={scorecardDate}
+              onScorecardDateChange={setScorecardDate}
+              onScorecardImage={runScorecardImport}
+              onScorecardScoreChange={updateScorecardArrowScore}
+              onDiscardScorecardImport={() => {
+                setScorecardImport(null);
+                setScorecardDate('');
+                setScorecardError('');
+              }}
               onCreateSession={createSession}
               onVisionAnalysis={runVisionAnalysis}
               onApplyVisionDetections={applyVisionDetections}
@@ -438,7 +581,9 @@ function App() {
               sessions={sessions}
               recordedArrowCount={recordedArrowCount}
               bestSessionScore={bestSessionScore}
-              onSelectSession={setCurrentSessionId}
+              onAnalyzeSession={openSessionAnalysis}
+              onUpdateSession={updateSession}
+              onPrintScorecard={(sessionId) => setPrintableSessionId(sessionId)}
               onDeleteSession={deleteSession}
             />
           ) : null}
@@ -448,6 +593,7 @@ function App() {
               sessions={sessions}
               analysis={analysis}
               onReview={handleAiReview}
+              initialSessionId={analysisSessionId}
             />
           ) : null}
         </section>

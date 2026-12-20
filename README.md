@@ -19,6 +19,8 @@ Features, interfaces, and data structures may change.
 
 - **Record training sessions** with your distance, target face, bow division, arrows per end, and notes.
 - **Score ends** by placing arrows on a target face or reviewing a target photo.
+- **Import a scorecard photo or screenshot** with Gemma. Review extracted arrow scores, correct unreadable values, and save the result as a session.
+- **Print a session scorecard** from Past Sessions; use the browser print dialog to print or save it as a PDF.
 - **Review past sessions** and revisit their scores.
 - **Delete sessions** from Past Sessions; deletion removes the session and all its scores from the local data store.
 - **Explore shot analysis** with round-level trends and a session-by-session end-score graph.

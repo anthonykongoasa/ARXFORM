@@ -39,6 +39,11 @@ export type SessionRecord = {
   ends: EndRecord[];
 };
 
+export type SessionDetailsUpdate = Pick<
+  SessionRecord,
+  'date' | 'distance' | 'targetSize' | 'bowDivision'
+>;
+
 export type SessionSummary = {
   totalScore: number;
   averageArrowScore: number;

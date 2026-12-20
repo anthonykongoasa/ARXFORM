@@ -3328,10 +3328,11 @@
     },
     {
       "id": "20000000-0000-4000-8000-000000000004",
-      "date": "2026-07-05T12:00:00.000Z",
+      "date": "2026-07-05T16:00:00.000Z",
       "distance": 50,
+      "targetSize": "122 cm",
       "targetType": "GAA STATE OUTDOOR",
-      "bowDivision": "Not specified",
+      "bowDivision": "Barebow",
       "sessionType": "Tournament",
       "arrowsPerEnd": 6,
       "plannedEnds": 12,
@@ -4155,15 +4156,15 @@
             }
           ]
         }
-      ],
-      "targetSize": "122 cm"
+      ]
     },
     {
       "id": "20000000-0000-4000-8000-000000000005",
-      "date": "2026-07-25T12:00:00.000Z",
+      "date": "2026-07-25T16:00:00.000Z",
       "distance": 50,
+      "targetSize": "122 cm",
       "targetType": "JOAD TARGET NATIONALS 2026",
-      "bowDivision": "Not specified",
+      "bowDivision": "Barebow",
       "sessionType": "Tournament",
       "arrowsPerEnd": 6,
       "plannedEnds": 24,
@@ -4175,6 +4176,7 @@
           "id": "10000000-0000-4000-8000-000000000061",
           "endNumber": 1,
           "roundNumber": 1,
+          "dayNumber": 1,
           "totalScore": 33,
           "arrows": [
             {
@@ -4237,13 +4239,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 1
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000062",
           "endNumber": 2,
           "roundNumber": 1,
+          "dayNumber": 1,
           "totalScore": 36,
           "arrows": [
             {
@@ -4306,13 +4308,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 1
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000063",
           "endNumber": 3,
           "roundNumber": 1,
+          "dayNumber": 1,
           "totalScore": 30,
           "arrows": [
             {
@@ -4375,13 +4377,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 1
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000064",
           "endNumber": 4,
           "roundNumber": 1,
+          "dayNumber": 1,
           "totalScore": 42,
           "arrows": [
             {
@@ -4444,13 +4446,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 1
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000065",
           "endNumber": 5,
           "roundNumber": 1,
+          "dayNumber": 1,
           "totalScore": 31,
           "arrows": [
             {
@@ -4513,13 +4515,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 1
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000066",
           "endNumber": 6,
           "roundNumber": 1,
+          "dayNumber": 1,
           "totalScore": 51,
           "arrows": [
             {
@@ -4582,13 +4584,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 1
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000067",
           "endNumber": 1,
           "roundNumber": 2,
+          "dayNumber": 1,
           "totalScore": 41,
           "arrows": [
             {
@@ -4651,13 +4653,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 1
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000068",
           "endNumber": 2,
           "roundNumber": 2,
+          "dayNumber": 1,
           "totalScore": 39,
           "arrows": [
             {
@@ -4720,13 +4722,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 1
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000069",
           "endNumber": 3,
           "roundNumber": 2,
+          "dayNumber": 1,
           "totalScore": 44,
           "arrows": [
             {
@@ -4789,13 +4791,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 1
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000070",
           "endNumber": 4,
           "roundNumber": 2,
+          "dayNumber": 1,
           "totalScore": 37,
           "arrows": [
             {
@@ -4858,13 +4860,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 1
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000071",
           "endNumber": 5,
           "roundNumber": 2,
+          "dayNumber": 1,
           "totalScore": 43,
           "arrows": [
             {
@@ -4927,13 +4929,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 1
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000072",
           "endNumber": 6,
           "roundNumber": 2,
+          "dayNumber": 1,
           "totalScore": 42,
           "arrows": [
             {
@@ -4996,13 +4998,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 1
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000073",
           "endNumber": 1,
           "roundNumber": 3,
+          "dayNumber": 2,
           "totalScore": 43,
           "arrows": [
             {
@@ -5065,13 +5067,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 2
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000074",
           "endNumber": 2,
           "roundNumber": 3,
+          "dayNumber": 2,
           "totalScore": 40,
           "arrows": [
             {
@@ -5134,13 +5136,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 2
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000075",
           "endNumber": 3,
           "roundNumber": 3,
+          "dayNumber": 2,
           "totalScore": 40,
           "arrows": [
             {
@@ -5203,13 +5205,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 2
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000076",
           "endNumber": 4,
           "roundNumber": 3,
+          "dayNumber": 2,
           "totalScore": 38,
           "arrows": [
             {
@@ -5272,13 +5274,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 2
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000077",
           "endNumber": 5,
           "roundNumber": 3,
+          "dayNumber": 2,
           "totalScore": 41,
           "arrows": [
             {
@@ -5341,13 +5343,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 2
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000078",
           "endNumber": 6,
           "roundNumber": 3,
+          "dayNumber": 2,
           "totalScore": 36,
           "arrows": [
             {
@@ -5410,13 +5412,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 2
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000079",
           "endNumber": 1,
           "roundNumber": 4,
+          "dayNumber": 2,
           "totalScore": 41,
           "arrows": [
             {
@@ -5479,13 +5481,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 2
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000080",
           "endNumber": 2,
           "roundNumber": 4,
+          "dayNumber": 2,
           "totalScore": 33,
           "arrows": [
             {
@@ -5548,13 +5550,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 2
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000081",
           "endNumber": 3,
           "roundNumber": 4,
+          "dayNumber": 2,
           "totalScore": 30,
           "arrows": [
             {
@@ -5617,13 +5619,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 2
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000082",
           "endNumber": 4,
           "roundNumber": 4,
+          "dayNumber": 2,
           "totalScore": 40,
           "arrows": [
             {
@@ -5686,13 +5688,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 2
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000083",
           "endNumber": 5,
           "roundNumber": 4,
+          "dayNumber": 2,
           "totalScore": 41,
           "arrows": [
             {
@@ -5755,13 +5757,13 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 2
+          ]
         },
         {
           "id": "10000000-0000-4000-8000-000000000084",
           "endNumber": 6,
           "roundNumber": 4,
+          "dayNumber": 2,
           "totalScore": 30,
           "arrows": [
             {
@@ -5824,11 +5826,9 @@
               "coordinatesRecorded": false,
               "isX": false
             }
-          ],
-          "dayNumber": 2
+          ]
         }
-      ],
-      "targetSize": "122 cm"
+      ]
     },
     {
       "id": "50000000-0000-4000-8000-000000000003",
@@ -8957,21 +8957,6 @@
         }
       ],
       "targetSize": "40 cm"
-    },
-    {
-      "id": "8ae7810b-1a8a-44d6-9952-2421cc5fc704",
-      "date": "2026-12-20T03:12:29.387Z",
-      "distance": 50,
-      "targetSize": "122 cm",
-      "targetType": "WA 122 cm",
-      "bowDivision": "Olympic Recurve",
-      "sessionType": "Practice",
-      "arrowsPerEnd": 6,
-      "plannedEnds": 12,
-      "notes": "",
-      "weatherInfo": "",
-      "equipmentConfig": "",
-      "ends": []
     }
   ]
 }

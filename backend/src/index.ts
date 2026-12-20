@@ -10,6 +10,7 @@ import multer from 'multer';
 import {
   buildFallbackAiInsight,
   validateAiInsight,
+  validateScorecardExtraction,
   validateVisionDetection,
 } from '../../frontend/src/lib/ai';
 
@@ -92,6 +93,42 @@ function writeStore(nextStore: typeof emptyStore) {
 // ==========================================
 
 function normalizeSession(session: any) {
+  const normalizedEnds = Array.isArray(session.ends)
+    ? session.ends.map((end: any) => {
+        const arrows = Array.isArray(end.arrows)
+          ? end.arrows.map((arrow: any, index: number) => ({
+              id: arrow.id ?? randomUUID(),
+              arrowNumber: Number(arrow.arrowNumber ?? index + 1),
+              x: Number(arrow.x ?? 0),
+              y: Number(arrow.y ?? 0),
+              score: Number(arrow.score ?? 0),
+              detectionMethod: arrow.detectionMethod ?? 'manual',
+              coordinatesRecorded: arrow.coordinatesRecorded ?? true,
+              isX: arrow.isX ?? false,
+              confidence: arrow.confidence ?? undefined,
+            }))
+          : [];
+
+        return {
+          id: end.id ?? randomUUID(),
+          endNumber: Number(end.endNumber ?? 1),
+          roundNumber:
+            end.roundNumber === undefined
+              ? undefined
+              : Number(end.roundNumber),
+          dayNumber:
+            end.dayNumber === undefined
+              ? undefined
+              : Number(end.dayNumber),
+          totalScore: arrows.reduce(
+            (total: number, arrow: any) => total + Number(arrow.score ?? 0),
+            0
+          ),
+          arrows,
+        };
+      })
+    : [];
+
   return {
     id: session.id ?? randomUUID(),
     date: session.date ?? new Date().toISOString(),
@@ -114,50 +151,7 @@ function normalizeSession(session: any) {
     weatherInfo: session.weatherInfo ?? '',
     equipmentConfig: session.equipmentConfig ?? '',
 
-    ends: Array.isArray(session.ends)
-      ? session.ends.map((end: any) => ({
-          id: end.id ?? randomUUID(),
-
-          endNumber: Number(end.endNumber ?? 1),
-
-          roundNumber:
-            end.roundNumber === undefined
-              ? undefined
-              : Number(end.roundNumber),
-
-          dayNumber:
-            end.dayNumber === undefined
-              ? undefined
-              : Number(end.dayNumber),
-
-          totalScore: Number(end.totalScore ?? 0),
-
-          arrows: Array.isArray(end.arrows)
-            ? end.arrows.map((arrow: any) => ({
-                id: arrow.id ?? randomUUID(),
-
-                arrowNumber: Number(
-                  arrow.arrowNumber ?? 1
-                ),
-
-                x: Number(arrow.x ?? 0),
-                y: Number(arrow.y ?? 0),
-                score: Number(arrow.score ?? 0),
-
-                detectionMethod:
-                  arrow.detectionMethod ?? 'manual',
-
-                coordinatesRecorded:
-                  arrow.coordinatesRecorded ?? true,
-
-                isX: arrow.isX ?? false,
-
-                confidence:
-                  arrow.confidence ?? undefined,
-              }))
-            : [],
-        }))
-      : [],
+    ends: normalizedEnds,
   };
 }
 
@@ -204,6 +198,60 @@ app.post('/api/sessions', (req, res) => {
     return;
   }
 
+  const arrowsPerEnd = Number(req.body?.arrowsPerEnd ?? 6);
+  const requestedEnds = req.body?.ends ?? [];
+  if (!Number.isInteger(arrowsPerEnd) || arrowsPerEnd < 1 || arrowsPerEnd > 12) {
+    res.status(400).json({ message: 'Arrows per end must be between 1 and 12.' });
+    return;
+  }
+  if (!Array.isArray(requestedEnds) || requestedEnds.length > plannedEnds) {
+    res.status(400).json({ message: 'Imported ends must fit within the planned session.' });
+    return;
+  }
+
+  const importedEnds = [];
+  for (const [endIndex, end] of requestedEnds.entries()) {
+    if (!Array.isArray(end?.arrows) || end.arrows.length > arrowsPerEnd) {
+      res.status(400).json({
+        message: `End ${endIndex + 1} cannot contain more than ${arrowsPerEnd} arrows.`,
+      });
+      return;
+    }
+
+    const endArrows = [];
+    for (const [arrowIndex, arrow] of end.arrows.entries()) {
+      const score = Number(arrow?.score);
+      if (!Number.isInteger(score) || score < 0 || score > 10) {
+        res.status(400).json({
+          message: `End ${endIndex + 1}, arrow ${arrowIndex + 1} has an invalid score.`,
+        });
+        return;
+      }
+
+      endArrows.push({
+        id: randomUUID(),
+        arrowNumber: arrowIndex + 1,
+        x: 0,
+        y: 0,
+        score,
+        detectionMethod: 'ai',
+        coordinatesRecorded: false,
+        isX: arrow?.isX === true,
+        confidence: Number.isFinite(arrow?.confidence)
+          ? Math.max(0, Math.min(1, Number(arrow.confidence)))
+          : undefined,
+      });
+    }
+
+    importedEnds.push({
+      id: randomUUID(),
+      endNumber: Number.isInteger(end?.endNumber) ? end.endNumber : endIndex + 1,
+      roundNumber: Number.isInteger(end?.roundNumber) ? end.roundNumber : undefined,
+      totalScore: endArrows.reduce((total, arrow) => total + arrow.score, 0),
+      arrows: endArrows,
+    });
+  }
+
   const store = readStore();
 
   const session = normalizeSession({
@@ -211,7 +259,7 @@ app.post('/api/sessions', (req, res) => {
     plannedEnds,
     date: req.body.date ?? new Date().toISOString(),
     id: randomUUID(),
-    ends: [],
+    ends: importedEnds,
   });
 
   store.sessions.push(session);
@@ -219,6 +267,48 @@ app.post('/api/sessions', (req, res) => {
   writeStore(store);
 
   res.status(201).json(session);
+});
+
+app.patch('/api/sessions/:sessionId', (req, res) => {
+  const store = readStore();
+  const sessionIndex = store.sessions.findIndex(
+    (entry: any) => entry.id === req.params.sessionId
+  );
+
+  if (sessionIndex === -1) {
+    res.status(404).json({ message: 'Session not found' });
+    return;
+  }
+
+  const { date, distance, targetSize, bowDivision } = req.body ?? {};
+  if (typeof date !== 'string' || !Number.isFinite(Date.parse(date))) {
+    res.status(400).json({ message: 'Enter a valid session date.' });
+    return;
+  }
+  if (typeof distance !== 'number' || !Number.isFinite(distance) || distance <= 0) {
+    res.status(400).json({ message: 'Distance must be a positive number.' });
+    return;
+  }
+  if (typeof targetSize !== 'string' || !targetSize.trim() || targetSize.length > 40) {
+    res.status(400).json({ message: 'Enter a valid target face size.' });
+    return;
+  }
+  if (typeof bowDivision !== 'string' || !bowDivision.trim() || bowDivision.length > 80) {
+    res.status(400).json({ message: 'Enter a valid bow division.' });
+    return;
+  }
+
+  const updatedSession = normalizeSession({
+    ...store.sessions[sessionIndex],
+    date: new Date(date).toISOString(),
+    distance,
+    targetSize: targetSize.trim(),
+    bowDivision: bowDivision.trim(),
+  });
+  store.sessions[sessionIndex] = updatedSession;
+  writeStore(store);
+
+  res.json(updatedSession);
 });
 
 app.delete('/api/sessions/:sessionId', (req, res) => {
@@ -293,6 +383,8 @@ app.post('/api/sessions/:sessionId/ends', (req, res) => {
       detectionMethod:
         arrow.detectionMethod ?? 'manual',
 
+      isX: arrow.isX === true,
+      coordinatesRecorded: arrow.coordinatesRecorded ?? false,
       confidence: arrow.confidence ?? undefined,
     })
   );
@@ -303,6 +395,10 @@ app.post('/api/sessions/:sessionId/ends', (req, res) => {
     endNumber: Number(
       req.body.endNumber ?? session.ends.length + 1
     ),
+    roundNumber:
+      Number.isInteger(req.body.roundNumber)
+        ? Number(req.body.roundNumber)
+        : undefined,
 
     totalScore: arrows.reduce(
       (sum: number, arrow: any) =>
@@ -324,6 +420,38 @@ app.post('/api/sessions/:sessionId/ends', (req, res) => {
 // GEMMA 4 COMPUTER VISION
 // ==========================================
 
+async function analyzeImageWithGemma(image: Buffer, prompt: string): Promise<unknown> {
+  const response = await fetch(
+    process.env.OLLAMA_URL ?? 'http://localhost:11434/api/chat',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: process.env.OLLAMA_MODEL ?? 'gemma4:e2b',
+        stream: false,
+        format: 'json',
+        messages: [{
+          role: 'user',
+          content: prompt,
+          images: [image.toString('base64')],
+        }],
+      }),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Ollama returned status ${response.status}`);
+  }
+
+  const result = await response.json();
+  const content = result.message?.content;
+  if (typeof content !== 'string') {
+    throw new Error('Invalid Ollama response.');
+  }
+
+  return JSON.parse(content);
+}
+
 app.post(
   '/api/ai/vision',
   upload.single('image'),
@@ -336,28 +464,9 @@ app.post(
         return;
       }
 
-      const ollamaResponse = await fetch(
-        process.env.OLLAMA_URL ??
-          'http://localhost:11434/api/chat',
-        {
-          method: 'POST',
-
-          headers: {
-            'Content-Type': 'application/json',
-          },
-
-          body: JSON.stringify({
-            model:
-              process.env.OLLAMA_MODEL ?? 'gemma4:e2b',
-
-            stream: false,
-            format: 'json',
-
-            messages: [
-              {
-                role: 'user',
-
-                content: `
+      const parsed = await analyzeImageWithGemma(
+        req.file.buffer,
+        `
 Analyze this photograph of an archery target.
 
 Return ONLY valid JSON with this exact structure:
@@ -391,31 +500,7 @@ Instructions:
 - Do not estimate arrow scores or ring colors. The application calculates scores from the detected positions.
 - Return an empty arrows array if no arrows can be identified.
 `,
-
-                images: [
-                  req.file.buffer.toString('base64'),
-                ],
-              },
-            ],
-          }),
-        }
       );
-
-      if (!ollamaResponse.ok) {
-        throw new Error(
-          `Ollama returned status ${ollamaResponse.status}`
-        );
-      }
-
-      const ollamaData = await ollamaResponse.json();
-
-      const content = ollamaData.message?.content;
-
-      if (typeof content !== 'string') {
-        throw new Error('Invalid Ollama response.');
-      }
-
-      const parsed = JSON.parse(content);
 
       const detection = validateVisionDetection(parsed);
 
@@ -426,6 +511,122 @@ Instructions:
       res.status(500).json({
         message: 'Vision analysis failed.',
       });
+    }
+  }
+);
+
+app.post(
+  '/api/ai/scorecard',
+  upload.single('image'),
+  async (req, res) => {
+    try {
+      if (!req.file) {
+        res.status(400).json({ message: 'No scorecard image was uploaded.' });
+        return;
+      }
+
+      const parsed = await analyzeImageWithGemma(
+        req.file.buffer,
+        `
+Read this completed archery scorecard from a photo or screenshot.
+
+You are the scorecard data extraction system for ARXFORM, an archery performance platform.
+Your ONLY job is to accurately read and transcribe individual arrow scores.
+
+Read every page. Identify every round and every end within each round.
+Each end may contain a different number of arrows.
+Read individual arrow values from the numbered columns from left to right.
+Treat X as score 10 and preserve isX=true. Treat M as score 0. Preserve numeric values.
+Do not read or output Sum or Total columns. Never use cumulative totals as arrow scores.
+Do not calculate or guess arrow scores. Do not invent missing or unreadable values.
+For unreadable arrow values, use null and set confidence low.
+Do not mistake round totals, cumulative totals, X counts, or 10 counts for arrow scores.
+Keep rounds separate and do not combine ends from different rounds.
+ARXFORM will calculate end sums, round totals, cumulative totals, and overall totals.
+
+REQUIRED JSON STRUCTURE:
+
+You MUST include ALL six top-level fields in every response.
+
+1. date:
+   - Use YYYY-MM-DD if the exact shooting date is known.
+   - Otherwise return null.
+   - Do not use event date ranges.
+
+2. distance:
+   - Return the numeric distance if explicitly visible.
+   - Otherwise return null.
+
+3. targetSize:
+   - Return the target size if explicitly visible.
+   - Otherwise return null.
+
+4. targetType:
+   - Return the target type if explicitly visible.
+   - Otherwise return null.
+
+5. arrowsPerEnd:
+   - Return the number of arrow columns in each end.
+   - For six numbered arrow columns, return 6.
+
+6. ends:
+   - Return every end from every round.
+   - Each end must contain:
+     - roundNumber
+     - endNumber
+     - arrows
+
+EACH ARROW MUST CONTAIN:
+- score: integer from 0 to 10, or null if unreadable.
+- isX: true if the original score is X, otherwise false.
+- confidence: decimal between 0 and 1.
+
+IMPORTANT:
+- Never omit required JSON fields.
+- Use null for unknown information.
+- Never invent scores.
+- Preserve round numbers and end numbers.
+- Return valid JSON only.
+
+
+Return ONLY valid JSON with exactly this structure:
+{
+  "date": null,
+  "distance": null,
+  "targetSize": null,
+  "targetType": null,
+  "arrowsPerEnd": null,
+  "ends": [
+    {
+      "roundNumber": null,
+      "endNumber": 1,
+      "arrows": [
+        {
+          "score": null,
+          "isX": false,
+          "confidence": 0.0
+        }
+      ]
+    }
+  ]
+}
+
+- Extract only visible information. Use null for unreadable or absent metadata and arrow scores.
+- Return one object per scored end. Preserve left-to-right arrow order. Omit genuinely blank cells.
+- Scores are integers from 0 to 10.
+- isX is true only when a score is explicitly written X.
+- Give each arrow a confidence from 0 to 1. Low confidence does not justify guessing.
+- Return roundNumber when identifiable; otherwise null.
+- Keep roundNumber and endNumber consistent within each round.
+- Do not create rows for blank ends.
+- Return no Markdown or text outside the JSON.
+`
+      );
+
+      res.json(validateScorecardExtraction(parsed));
+    } catch (error) {
+      console.error('Scorecard reading failed:', error);
+      res.status(500).json({ message: 'Scorecard reading failed.' });
     }
   }
 );
