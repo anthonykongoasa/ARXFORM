@@ -427,15 +427,20 @@ async function analyzeImageWithGemma(image: Buffer, prompt: string): Promise<unk
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: process.env.OLLAMA_MODEL ?? 'gemma4:e2b',
-        stream: false,
-        format: 'json',
-        messages: [{
-          role: 'user',
-          content: prompt,
-          images: [image.toString('base64')],
-        }],
-      }),
+      model: process.env.OLLAMA_MODEL ?? 'gemma4:e2b',
+      stream: false,
+      format: 'json',
+      options: {
+        temperature: 0,
+        num_ctx: 8192,
+        num_predict: 8192,
+      },
+      messages: [{
+        role: 'user',
+        content: prompt,
+        images: [image.toString('base64')],
+      }],
+    }),
     }
   );
 
@@ -544,6 +549,8 @@ Do not mistake round totals, cumulative totals, X counts, or 10 counts for arrow
 Keep rounds separate and do not combine ends from different rounds.
 ARXFORM will calculate end sums, round totals, cumulative totals, and overall totals.
 
+
+
 REQUIRED JSON STRUCTURE:
 
 You MUST include ALL six top-level fields in every response.
@@ -581,6 +588,12 @@ EACH ARROW MUST CONTAIN:
 - isX: true if the original score is X, otherwise false.
 - confidence: decimal between 0 and 1.
 
+Only extract scores from the individual arrow columns.
+Ignore all end sums, running totals, and other non-arrow columns, regardless of their values.
+Never interpret a number greater than 10 as an arrow score.
+If an end row contains 7 values, the 1st value is the end number, so omit it from arrow extraction.
+If a value is greater than 10, it is the end total, omit it from the arrow extraction.
+
 IMPORTANT:
 - Never omit required JSON fields.
 - Use null for unknown information.
@@ -615,14 +628,13 @@ Return ONLY valid JSON with exactly this structure:
 - Return one object per scored end. Preserve left-to-right arrow order. Omit genuinely blank cells.
 - Scores are integers from 0 to 10.
 - isX is true only when a score is explicitly written X.
-- Give each arrow a confidence from 0 to 1. Low confidence does not justify guessing.
 - Return roundNumber when identifiable; otherwise null.
 - Keep roundNumber and endNumber consistent within each round.
 - Do not create rows for blank ends.
 - Return no Markdown or text outside the JSON.
 `
       );
-
+      console.log("RAW SCORECARD EXTRACTION:", JSON.stringify(parsed, null, 2));
       res.json(validateScorecardExtraction(parsed));
     } catch (error) {
       console.error('Scorecard reading failed:', error);

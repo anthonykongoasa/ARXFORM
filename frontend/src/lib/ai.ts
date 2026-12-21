@@ -148,31 +148,84 @@ const maximumRenderedImageDimension = 2200;
 const maximumPdfPages = 20;
 
 async function normalizeImageFile(image: File): Promise<File> {
-  const bitmap = await createImageBitmap(image);
+  let processedImage = image;
+
+  // Convert HEIC/HEIF images to JPEG first
+  const isHeic =
+    image.type === 'image/heic' ||
+    image.type === 'image/heif' ||
+    /\.(heic|heif)$/i.test(image.name);
+
+  if (isHeic) {
+    const { default: heic2any } = await import('heic2any');
+
+    const converted = await heic2any({
+      blob: image,
+      toType: 'image/jpeg',
+      quality: 0.9,
+    });
+
+    const jpegBlob = Array.isArray(converted)
+      ? converted[0]
+      : converted;
+
+    if (!jpegBlob) {
+      throw new Error('Could not convert the HEIC image to JPEG.');
+    }
+
+    processedImage = new File(
+      [jpegBlob],
+      'scorecard.jpg',
+      { type: 'image/jpeg' }
+    );
+  }
+
+  // Decode the image
+  const bitmap = await createImageBitmap(processedImage);
+
   const scale = Math.min(
     1,
     maximumRenderedImageDimension / Math.max(bitmap.width, bitmap.height),
   );
+
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
 
   try {
     const context = canvas.getContext('2d');
-    if (!context) throw new Error('This browser cannot process the selected image.');
+
+    if (!context) {
+      throw new Error('This browser cannot process the selected image.');
+    }
 
     context.fillStyle = '#fff';
     context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+    context.drawImage(
+      bitmap,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
+
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
-        (result) => result ? resolve(result) : reject(new Error('Could not convert the selected image.')),
+        (result) =>
+          result
+            ? resolve(result)
+            : reject(new Error('Could not convert the selected image.')),
         'image/jpeg',
         0.9,
       );
     });
 
-    return new File([blob], 'scorecard.jpg', { type: 'image/jpeg' });
+    return new File(
+      [blob],
+      'scorecard.jpg',
+      { type: 'image/jpeg' },
+    );
   } finally {
     bitmap.close();
     canvas.width = 0;

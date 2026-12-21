@@ -8957,6 +8957,43 @@
         }
       ],
       "targetSize": "40 cm"
+    },
+    {
+      "id": "82786905-0a90-402b-bc7c-046972f8b1b8",
+      "date": "2026-12-20T20:55:42.849Z",
+      "distance": 50,
+      "targetSize": "122 cm",
+      "targetType": "WA 122 cm",
+      "bowDivision": "Olympic Recurve",
+      "sessionType": "Practice",
+      "arrowsPerEnd": 6,
+      "plannedEnds": 12,
+      "notes": "",
+      "weatherInfo": "",
+      "equipmentConfig": "",
+      "ends": []
+    },
+    {
+      "id": "3e4af13b-00e2-443a-821d-832a9e0bed5b",
+      "date": "2026-12-21T01:41:10.760Z",
+      "distance": 15,
+      "targetSize": "122 cm",
+      "targetType": "Bow style Rounded",
+      "bowDivision": "Olympic Recurve",
+      "sessionType": "Practice",
+      "arrowsPerEnd": 6,
+      "plannedEnds": 6,
+      "notes": "",
+      "weatherInfo": "",
+      "equipmentConfig": "",
+      "ends": [
+        {
+          "id": "ce05d420-6d59-41c6-a159-cf4c9d9b2b9b",
+          "endNumber": 1,
+          "totalScore": 0,
+          "arrows": []
+        }
+      ]
     }
   ]
 }

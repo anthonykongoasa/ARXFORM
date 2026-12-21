@@ -2690,3 +2690,238 @@ textarea {
     font-size: 9px;
   }
 }
+/* =========================================
+   ARXFORM SCORECARD DROPZONE
+========================================= */
+
+.scorecard-import-card {
+  overflow: hidden;
+}
+
+.scorecard-import-intro {
+  margin-bottom: 20px;
+}
+
+.scorecard-dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  min-height: 225px;
+  padding: 30px 20px;
+  border: 1.5px dashed #c5d2e0;
+  border-radius: 13px;
+  background: #f8fafc;
+  cursor: pointer;
+  text-align: center;
+  transition:
+    border-color 180ms ease,
+    background 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.scorecard-dropzone:hover,
+.scorecard-dropzone:focus-visible {
+  border-color: #4779bd;
+  background: #f2f7fd;
+  box-shadow: 0 0 0 3px rgba(71, 121, 189, 0.08);
+  outline: none;
+}
+
+.scorecard-dropzone:focus-visible {
+  outline: 3px solid rgba(71, 121, 189, 0.3);
+  outline-offset: 3px;
+}
+
+.scorecard-dropzone.is-dragging {
+  border: 2px dashed #3978c5;
+  background: #edf5ff;
+  box-shadow: 0 0 0 4px rgba(57, 120, 197, 0.09);
+  transform: scale(1.005);
+}
+
+.scorecard-dropzone.is-uploading {
+  cursor: wait;
+  border-style: solid;
+  border-color: #d5e0ed;
+  background: #f8fafc;
+}
+
+.scorecard-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.scorecard-upload-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 53px;
+  height: 53px;
+  border-radius: 14px;
+  color: #4779bd;
+  background: #eaf1fb;
+  transition:
+    transform 180ms ease,
+    background 180ms ease;
+}
+
+.scorecard-upload-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.scorecard-dropzone:hover .scorecard-upload-icon {
+  transform: translateY(-3px);
+  background: #e0ebfa;
+}
+
+.scorecard-dropzone-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scorecard-dropzone-copy strong {
+  color: #24364b;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.scorecard-dropzone-copy span {
+  color: #7b8999;
+  font-size: 13px;
+}
+
+.scorecard-file-formats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 2px;
+}
+
+.scorecard-file-formats span {
+  padding: 4px 9px;
+  border: 1px solid #e0e7ef;
+  border-radius: 5px;
+  background: #fff;
+  color: #65758a;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* =========================================
+   SCORECARD LOADING ANIMATION
+========================================= */
+
+.scorecard-upload-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 340px;
+  gap: 15px;
+}
+
+.scorecard-loading-spinner {
+  width: 39px;
+  height: 39px;
+  border: 3px solid #dce6f2;
+  border-top-color: #4779bd;
+  border-radius: 50%;
+  animation: scorecard-spin 850ms linear infinite;
+}
+
+.scorecard-loading-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scorecard-loading-copy strong {
+  color: #24364b;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.scorecard-loading-copy span {
+  color: #7b8999;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.scorecard-loading-track {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 5px;
+  margin-top: 5px;
+  border-radius: 10px;
+  background: #e5ebf2;
+}
+
+.scorecard-loading-bar {
+  position: absolute;
+  top: 0;
+  left: -35%;
+  width: 35%;
+  height: 100%;
+  border-radius: inherit;
+  background: #4779bd;
+  animation: scorecard-progress 1.5s ease-in-out infinite;
+}
+
+@keyframes scorecard-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes scorecard-progress {
+  0% {
+    left: -35%;
+  }
+  50% {
+    left: 50%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scorecard-dropzone,
+  .scorecard-upload-icon {
+    transition: none;
+  }
+
+  .scorecard-loading-spinner,
+  .scorecard-loading-bar {
+    animation: none;
+  }
+
+  .scorecard-loading-bar {
+    left: 0;
+    width: 100%;
+    opacity: 0.5;
+  }
+}
+
+@media (max-width: 600px) {
+  .scorecard-dropzone {
+    min-height: 190px;
+    padding: 24px 14px;
+  }
+}

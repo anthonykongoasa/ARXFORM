@@ -1,4 +1,13 @@
-import type { ChangeEvent, Dispatch, SetStateAction } from 'react';
+
+import {
+  useRef,
+  useState,
+  type ChangeEvent,
+  type Dispatch,
+  type SetStateAction,
+  type DragEvent,
+  type KeyboardEvent,
+} from 'react';
 import type { ArrowRecord, SessionRecord } from '../lib/types';
 import type { ScorecardExtraction } from '../lib/ai';
 import TargetEditor from './TargetEditor';
@@ -57,6 +66,35 @@ export default function NewSessionScreen({
   onApplyVisionDetections,
   onSaveEnd,
 }: NewSessionScreenProps) {
+  const scorecardInputRef = useRef<HTMLInputElement>(null);
+  const [isScorecardDragging, setIsScorecardDragging] = useState(false);
+
+  const handleScorecardDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsScorecardDragging(false);
+
+    const file = event.dataTransfer.files[0];
+    const input = scorecardInputRef.current;
+
+    if (!file || !input || scorecardLoading) return;
+
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+
+    onScorecardImage({
+      target: input,
+      currentTarget: input,
+    } as ChangeEvent<HTMLInputElement>);
+  };
+
+  const handleDropzoneKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      scorecardInputRef.current?.click();
+    }
+  };
+
   const scorecardImportReady = !scorecardImport || (
     scorecardImport.ends.length > 0
     && scorecardImport.ends.length <= form.ends
@@ -71,48 +109,165 @@ export default function NewSessionScreen({
       ))
     ))
   );
+
   const hasInvalidImportedScore = scorecardImport?.ends.some((end) => end.arrows.some((arrow) => (
     arrow.score === null
     || !Number.isInteger(arrow.score)
     || arrow.score < 0
     || arrow.score > 10
   )));
+
   const arrowsPerEndOptions = [...new Set([3, 6, form.arrowsPerEnd])].sort((a, b) => a - b);
   const availableTargetOptions = [...new Set([form.targetType, ...targetOptions])];
   const availableTargetSizes = [...new Set([form.targetSize, '122 cm', '100 cm', '80 cm', '60 cm', '40 cm'])];
 
   return (
     <>
-      <div className="section-header"><h2>Session setup</h2></div>
+      <div className="section-header">
+        <h2>Session setup</h2>
+      </div>
+
       <section className="scorecard-import-card" aria-labelledby="scorecard-import-title">
-        <div>
+        <div className="scorecard-import-intro">
           <h3 id="scorecard-import-title">Import a scorecard</h3>
-          <p className="section-description">Upload a scorecard PDF or image (including JPEG, PNG, GIF, BMP, or WebP). Every PDF page is read for review before saving.</p>
+          <p className="section-description">
+            Upload a scorecard PDF or image. ARXFORM will extract your scores
+            for you to review before saving.
+          </p>
         </div>
-        <input type="file" accept="application/pdf,.pdf,image/*" onChange={onScorecardImage} disabled={scorecardLoading} />
-        {scorecardLoading ? <p className="muted" role="status">Reading scorecard…</p> : null}
-        {scorecardError ? <p className="alert" role="alert">{scorecardError}</p> : null}
+
+        <div
+          className={`scorecard-dropzone ${isScorecardDragging ? 'is-dragging' : ''} ${scorecardLoading ? 'is-uploading' : ''}`}
+          role="button"
+          tabIndex={scorecardLoading ? -1 : 0}
+          aria-label="Choose or drop a scorecard file"
+          aria-disabled={scorecardLoading}
+          onClick={() => {
+            if (!scorecardLoading) scorecardInputRef.current?.click();
+          }}
+          onKeyDown={handleDropzoneKeyDown}
+          onDragEnter={(event) => {
+            event.preventDefault();
+            if (!scorecardLoading) setIsScorecardDragging(true);
+          }}
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (!scorecardLoading) setIsScorecardDragging(true);
+          }}
+          onDragLeave={(event) => {
+            event.preventDefault();
+            if (!event.currentTarget.contains(event.relatedTarget as Node)) {
+              setIsScorecardDragging(false);
+            }
+          }}
+          onDrop={handleScorecardDrop}
+        >
+          <input
+            ref={scorecardInputRef}
+            className="scorecard-file-input"
+            type="file"
+            accept="application/pdf,.pdf,image/*,.heic,.heif"
+            onChange={onScorecardImage}
+            disabled={scorecardLoading}
+          />
+
+          {scorecardLoading ? (
+            <div className="scorecard-upload-loading" role="status" aria-live="polite">
+              <div className="scorecard-loading-spinner" />
+              <div className="scorecard-loading-copy">
+                <strong>Reading your scorecard</strong>
+                <span>Extracting arrows and scores. This may take a moment.</span>
+              </div>
+              <div className="scorecard-loading-track">
+                <div className="scorecard-loading-bar" />
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="scorecard-upload-icon">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 16V4" />
+                  <path d="m7 9 5-5 5 5" />
+                  <path d="M20 16.5v2A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-2" />
+                </svg>
+              </div>
+
+              <div className="scorecard-dropzone-copy">
+                <strong>
+                  {isScorecardDragging
+                    ? 'Drop your scorecard here'
+                    : 'Drag and drop your scorecard'}
+                </strong>
+                <span>or click to browse your files</span>
+              </div>
+
+              <div className="scorecard-file-formats">
+                <span>PDF</span>
+                <span>PNG</span>
+                <span>JPG</span>
+                <span>WEBP</span>
+                <span>HEIC</span>
+              </div>
+            </>
+          )}
+        </div>
+
+        {scorecardError ? (
+          <p className="alert" role="alert">{scorecardError}</p>
+        ) : null}
+
         {scorecardImport ? (
           <div className="scorecard-import-review">
             <div className="scorecard-import-heading">
               <h4>Review extracted scores</h4>
-              <button type="button" onClick={onDiscardScorecardImport}>Discard import</button>
+              <button type="button" onClick={onDiscardScorecardImport}>
+                Discard import
+              </button>
             </div>
+
             <label>
               Session date (optional)
-              <input type="date" value={scorecardDate} onChange={(event) => onScorecardDateChange(event.target.value)} />
+              <input
+                type="date"
+                value={scorecardDate}
+                onChange={(event) => onScorecardDateChange(event.target.value)}
+              />
             </label>
-            <p className="muted">Verify the session details below. Check each extracted score; unreadable entries are left blank and must be corrected before saving.</p>
-            {hasInvalidImportedScore ? <p className="alert" role="status">Complete every arrow score and make sure each value is a whole number from 0 to 10.</p> : null}
+
+            <p className="muted">
+              Verify the session details below. Check each extracted score;
+              unreadable entries are left blank and must be corrected before saving.
+            </p>
+
+            {hasInvalidImportedScore ? (
+              <p className="alert" role="status">
+                Complete every arrow score and make sure each value is a whole number from 0 to 10.
+              </p>
+            ) : null}
+
             {scorecardImport.ends.map((end, endIndex) => {
-              const extractedTotal = end.arrows.reduce((total, arrow) => total + (arrow.score ?? 0), 0);
+              const extractedTotal = end.arrows.reduce(
+                (total, arrow) => total + (arrow.score ?? 0),
+                0,
+              );
 
               return (
                 <fieldset className="scorecard-import-end" key={`${end.endNumber}-${endIndex}`}>
                   <legend>
                     End {end.endNumber}
-                    {end.arrows.every((arrow) => arrow.score !== null) ? ` · ARXFORM sum ${extractedTotal}` : ''}
+                    {end.arrows.every((arrow) => arrow.score !== null)
+                      ? ` · ARXFORM sum ${extractedTotal}`
+                      : ''}
                   </legend>
+
                   {end.arrows.length ? (
                     <div className="scorecard-import-arrows">
                       {end.arrows.map((arrow, arrowIndex) => (
@@ -126,7 +281,10 @@ export default function NewSessionScreen({
                             value={arrow.score ?? ''}
                             aria-label={`End ${end.endNumber}, arrow ${arrowIndex + 1} score`}
                             onChange={(event) => {
-                              const value = event.target.value === '' ? null : Number(event.target.value);
+                              const value = event.target.value === ''
+                                ? null
+                                : Number(event.target.value);
+
                               onScorecardScoreChange(endIndex, arrowIndex, value);
                             }}
                           />
@@ -134,25 +292,42 @@ export default function NewSessionScreen({
                         </label>
                       ))}
                     </div>
-                  ) : <p className="muted">No arrow scores were read for this end.</p>}
+                  ) : (
+                    <p className="muted">No arrow scores were read for this end.</p>
+                  )}
                 </fieldset>
               );
             })}
-            {!scorecardImport.ends.length ? <p className="alert">No ends were recognized. Try a clearer scorecard image.</p> : null}
-            {scorecardImport.ends.some((end) => end.arrows.length > form.arrowsPerEnd) ? (
-              <p className="alert">Increase “Arrows per end” below to fit all extracted arrows.</p>
+
+            {!scorecardImport.ends.length ? (
+              <p className="alert">No ends were recognized. Try a clearer scorecard image.</p>
             ) : null}
+
+            {scorecardImport.ends.some((end) => end.arrows.length > form.arrowsPerEnd) ? (
+              <p className="alert">
+                Increase “Arrows per end” below to fit all extracted arrows.
+              </p>
+            ) : null}
+
             {scorecardImport.ends.length > form.ends ? (
-              <p className="alert">Increase “Number of ends” below to include every extracted end.</p>
+              <p className="alert">
+                Increase “Number of ends” below to include every extracted end.
+              </p>
             ) : null}
           </div>
         ) : null}
       </section>
+
       <div className="session-form">
         <label>
           Distance (m)
-          <input type="number" value={form.distance} onChange={(event) => setForm({ ...form, distance: Number(event.target.value) })} />
+          <input
+            type="number"
+            value={form.distance}
+            onChange={(event) => setForm({ ...form, distance: Number(event.target.value) })}
+          />
         </label>
+
         <label>
           Target type
           <select
@@ -163,9 +338,12 @@ export default function NewSessionScreen({
               setForm({ ...form, targetType, targetSize });
             }}
           >
-            {availableTargetOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+            {availableTargetOptions.map((option) => (
+              <option key={option} value={option}>{option}</option>
+            ))}
           </select>
         </label>
+
         <label>
           Target size
           <select
@@ -175,13 +353,20 @@ export default function NewSessionScreen({
               setForm({ ...form, targetSize, targetType: `WA ${targetSize}` });
             }}
           >
-            {availableTargetSizes.map((targetSize) => <option key={targetSize} value={targetSize}>{targetSize}</option>)}
+            {availableTargetSizes.map((targetSize) => (
+              <option key={targetSize} value={targetSize}>{targetSize}</option>
+            ))}
           </select>
         </label>
+
         <label>
           Bow division
-          <input value={form.bowDivision} onChange={(event) => setForm({ ...form, bowDivision: event.target.value })} />
+          <input
+            value={form.bowDivision}
+            onChange={(event) => setForm({ ...form, bowDivision: event.target.value })}
+          />
         </label>
+
         <label>
           Number of ends
           <input
@@ -192,34 +377,65 @@ export default function NewSessionScreen({
             onChange={(event) => setForm({ ...form, ends: Number(event.target.value) })}
           />
         </label>
+
         <label>
           Arrows per end
-          <select value={form.arrowsPerEnd} onChange={(event) => setForm({ ...form, arrowsPerEnd: Number(event.target.value) })}>
-            {arrowsPerEndOptions.map((count) => <option key={count} value={count}>{count}</option>)}
+          <select
+            value={form.arrowsPerEnd}
+            onChange={(event) => setForm({ ...form, arrowsPerEnd: Number(event.target.value) })}
+          >
+            {arrowsPerEndOptions.map((count) => (
+              <option key={count} value={count}>{count}</option>
+            ))}
           </select>
         </label>
+
         <label>
           Session type
-          <select value={form.sessionType} onChange={(event) => setForm({ ...form, sessionType: event.target.value })}>
+          <select
+            value={form.sessionType}
+            onChange={(event) => setForm({ ...form, sessionType: event.target.value })}
+          >
             <option value="Practice">Practice</option>
             <option value="Competition">Competition</option>
             <option value="Warmup">Warmup</option>
           </select>
         </label>
+
         <label>
           Notes
-          <textarea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
+          <textarea
+            value={form.notes}
+            onChange={(event) => setForm({ ...form, notes: event.target.value })}
+          />
         </label>
+
         <label>
           Weather
-          <input value={form.weatherInfo} onChange={(event) => setForm({ ...form, weatherInfo: event.target.value })} />
+          <input
+            value={form.weatherInfo}
+            onChange={(event) => setForm({ ...form, weatherInfo: event.target.value })}
+          />
         </label>
+
         <label>
           Equipment
-          <input value={form.equipmentConfig} onChange={(event) => setForm({ ...form, equipmentConfig: event.target.value })} />
+          <input
+            value={form.equipmentConfig}
+            onChange={(event) => setForm({ ...form, equipmentConfig: event.target.value })}
+          />
         </label>
-        <button className="primary" onClick={onCreateSession} disabled={loading || !scorecardImportReady}>
-          {loading ? 'Creating…' : scorecardImport ? 'Create session from scorecard' : 'Create session'}
+
+        <button
+          className="primary"
+          onClick={onCreateSession}
+          disabled={loading || !scorecardImportReady}
+        >
+          {loading
+            ? 'Creating…'
+            : scorecardImport
+              ? 'Create session from scorecard'
+              : 'Create session'}
         </button>
       </div>
 
@@ -227,8 +443,11 @@ export default function NewSessionScreen({
         <>
           <div className="section-header compact-header">
             <h3>Current session</h3>
-            <span>{currentSession.targetType} • {currentSession.distance}m · {currentSession.targetSize}</span>
+            <span>
+              {currentSession.targetType} • {currentSession.distance}m · {currentSession.targetSize}
+            </span>
           </div>
+
           <div className="entry-methods">
             <div className="entry-card">
               <h4>Manual entry</h4>
@@ -241,23 +460,42 @@ export default function NewSessionScreen({
                 arrowsPerEnd={arrowsPerEnd}
               />
             </div>
+
             <div className="entry-card">
               <h4>Photo analysis</h4>
-              <input type="file" accept="image/*" capture="environment" onChange={onVisionAnalysis} disabled={visionLoading} />
-              {visionLoading ? <p className="muted" role="status">Analyzing target photo…</p> : null}
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={onVisionAnalysis}
+                disabled={visionLoading}
+              />
+
+              {visionLoading ? (
+                <p className="muted" role="status">Analyzing target photo…</p>
+              ) : null}
+
               {visionPreview ? (
                 <div className="vision-preview">
-                  <h5>{visionPreview.length} impact{visionPreview.length === 1 ? '' : 's'} detected</h5>
+                  <h5>
+                    {visionPreview.length} impact{visionPreview.length === 1 ? '' : 's'} detected
+                  </h5>
+
                   {visionPreview.length ? (
                     <>
-                      <p className="muted">Previewed on the target. Review before adding these arrows to the end.</p>
+                      <p className="muted">
+                        Previewed on the target. Review before adding these arrows to the end.
+                      </p>
+
                       <ul className="vision-confidence-list">
                         {visionPreview.map((arrow) => (
                           <li key={arrow.id}>
-                            Arrow {arrow.arrowNumber} · {arrow.score} pts · {Math.round((arrow.confidence ?? 0) * 100)}% detection confidence
+                            Arrow {arrow.arrowNumber} · {arrow.score} pts ·{' '}
+                            {Math.round((arrow.confidence ?? 0) * 100)}% detection confidence
                           </li>
                         ))}
                       </ul>
+
                       <button
                         type="button"
                         className="primary"
@@ -268,15 +506,25 @@ export default function NewSessionScreen({
                           ? `Need room for ${visionPreview.length} arrows`
                           : 'Add detected arrows'}
                       </button>
+
                       {arrows.length + visionPreview.length > arrowsPerEnd ? (
-                        <p className="muted">Clear some current arrows before adding all detections.</p>
+                        <p className="muted">
+                          Clear some current arrows before adding all detections.
+                        </p>
                       ) : null}
                     </>
-                  ) : <p className="muted">No arrows were identified in this photo.</p>}
+                  ) : (
+                    <p className="muted">No arrows were identified in this photo.</p>
+                  )}
                 </div>
-              ) : <p className="muted">Upload a target photo to review AI-detected impacts.</p>}
+              ) : (
+                <p className="muted">
+                  Upload a target photo to review AI-detected impacts.
+                </p>
+              )}
             </div>
           </div>
+
           <div className="end-actions">
             <button className="primary" onClick={onSaveEnd}>Save end</button>
             <button onClick={() => setArrows([])}>Clear arrows</button>
