@@ -5,11 +5,13 @@ import {
   readScorecard,
   validateAiInsight,
   type ScorecardExtraction,
+  type VisionArrow,
   type TargetGeometry,
   type VisionDetection,
 } from './lib/ai';
 import { sortSessionsByDate, summarizeSession } from './lib/statistics';
 import { scoreImagePointAgainstTargetCircle } from './lib/target';
+import { combineCurrentEndArrows, getSessionEndProgress } from './lib/sessionProgress';
 import type { ArrowRecord, SessionDetailsUpdate, SessionRecord } from './lib/types';
 import ActiveTrainingSessionScreen from './screens/ActiveTrainingSessionScreen';
 import LoginScreen from './screens/LoginScreen';
@@ -62,17 +64,24 @@ function App() {
   const [printableSessionId, setPrintableSessionId] = useState<string | null>(null);
   const [analysisSessionId, setAnalysisSessionId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [savingEnd, setSavingEnd] = useState(false);
   const [error, setError] = useState('');
 
   const currentSession = sessions.find((session) => session.id === currentSessionId) ?? null;
   const printableSession = sessions.find((session) => session.id === printableSessionId) ?? null;
   const arrowsPerEnd = currentSession?.arrowsPerEnd ?? sessionForm.arrowsPerEnd;
-  const plannedEnds = currentSession?.plannedEnds ?? sessionForm.ends;
-  const currentEndNumber = (currentSession?.ends.length ?? 0) + 1;
+  const visionArrows = useMemo<VisionArrow[]>(() => {
+    if (!visionReview) return [];
+
+    return visionReview.detection.arrows.map((arrow, index) => ({
+      ...arrow,
+      id: visionReview.arrowIds[index]!,
+    }));
+  }, [visionReview]);
   const visionPreview = useMemo(() => {
     if (!visionReview) return null;
 
-    return visionReview.detection.arrows.map((arrow, index) => {
+    return visionArrows.map((arrow, index) => {
       const point = scoreImagePointAgainstTargetCircle(
         arrow.x,
         arrow.y,
@@ -80,7 +89,7 @@ function App() {
       );
 
       return {
-        id: visionReview.arrowIds[index]!,
+        id: arrow.id,
         arrowNumber: arrows.length + index + 1,
         x: point.x,
         y: point.y,
@@ -90,7 +99,8 @@ function App() {
         confidence: arrow.confidence,
       };
     });
-  }, [arrows.length, visionReview]);
+  }, [arrows.length, visionArrows, visionReview?.detection.target]);
+  const currentEndArrows = combineCurrentEndArrows(arrows, visionPreview);
 
   useEffect(() => {
     const imageUrl = visionReview?.imageUrl;
@@ -124,48 +134,56 @@ function App() {
   }, [isDemoLoggedIn]);
 
   const saveEnd = async () => {
+    if (savingEnd) return;
     if (!currentSessionId) {
       setError('Create a session before saving an end.');
       return;
     }
-    if (currentSession != null && currentSession.ends.length >= currentSession.plannedEnds) {
+    if (!currentSession) {
+      setError('Unable to load the active session. Refresh and try again.');
+      return;
+    }
+    if (currentSession.ends.length >= currentSession.plannedEnds) {
       setError(`This session is limited to ${currentSession.plannedEnds} ends.`);
       return;
     }
-    if (arrows.length > arrowsPerEnd) {
+    if (currentEndArrows.length > arrowsPerEnd) {
       setError(`An end can contain no more than ${arrowsPerEnd} arrows.`);
       return;
     }
-    // because of the may be null error
-    if (!currentSession) {
-      return;
+    setSavingEnd(true);
+    setError('');
+    try {
+      const payload = {
+        endNumber: currentSession.ends.length + 1,
+        arrows: currentEndArrows.map((arrow, index) => ({
+          ...arrow,
+          arrowNumber: index + 1,
+          score: Math.max(0, Math.min(10, arrow.score)),
+        })),
+      };
+
+      const response = await fetch(`/api/sessions/${currentSessionId}/ends`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const body = await response.json();
+        setError(typeof body.message === 'string' ? body.message : 'Unable to save the end.');
+        return;
+      }
+
+      setArrows([]);
+      setSelectedArrowIds([]);
+      setVisionReview(null);
+      await loadSessions();
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : 'Unable to save the end.');
+    } finally {
+      setSavingEnd(false);
     }
-
-    const payload = {
-      endNumber: currentSession.ends.length + 1,
-      arrows: arrows.map((arrow, index) => ({
-        ...arrow,
-        arrowNumber: index + 1,
-        score: Math.max(0, Math.min(10, arrow.score)),
-      })),
-    };
-
-    const response = await fetch(`/api/sessions/${currentSessionId}/ends`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-
-    if (!response.ok) {
-      const body = await response.json();
-      setError(typeof body.message === 'string' ? body.message : 'Unable to save the end.');
-      return;
-    }
-
-    setArrows([]);
-    setSelectedArrowIds([]);
-    setVisionReview(null);
-    await loadSessions();
   };
 
   const createSession = async () => {
@@ -224,8 +242,7 @@ function App() {
       const created = await response.json();
       setSessions((current) => sortSessionsByDate([...current, created]));
       setCurrentSessionId(created.id);
-      setArrows([]);
-      setVisionReview(null);
+      setSelectedArrowIds([]);
       setScorecardImport(null);
       setScorecardDate('');
       setViewMode('session');
@@ -373,25 +390,61 @@ function App() {
     }
   };
 
-  const applyVisionDetections = () => {
-    if (!visionPreview?.length || arrows.length + visionPreview.length > arrowsPerEnd) return;
-
-    setArrows((current) => [
-      ...current,
-      ...visionPreview.map((arrow, index) => ({
-        ...arrow,
-        arrowNumber: current.length + index + 1,
-      })),
-    ]);
-    setSelectedArrowIds([]);
-    setVisionReview(null);
-    setError('');
-  };
-
   const updateVisionTarget = (target: TargetGeometry) => {
     setVisionReview((current) => current
       ? { ...current, detection: { ...current.detection, target } }
       : current);
+  };
+
+  const updateVisionArrows = (arrows: VisionArrow[]) => {
+    setVisionReview((current) => current
+      ? {
+          ...current,
+          detection: {
+            ...current.detection,
+            arrows: arrows.map((arrow) => ({
+              x: arrow.x,
+              y: arrow.y,
+              confidence: arrow.confidence,
+            })),
+          },
+          arrowIds: arrows.map((arrow) => arrow.id),
+        }
+      : current);
+  };
+
+  const updateVisionPreview = (previewArrows: ArrowRecord[]) => {
+    setVisionReview((current) => {
+      if (!current) return current;
+
+      const previewById = new Map(previewArrows.map((arrow) => [arrow.id, arrow]));
+      const target = current.detection.target;
+      const arrows = current.detection.arrows.flatMap((arrow, index) => {
+        const id = current.arrowIds[index];
+        const preview = id ? previewById.get(id) : undefined;
+        if (!id || !preview) return [];
+
+        return [{
+          id,
+          confidence: arrow.confidence,
+          x: target.center.x + preview.x * target.radius,
+          y: target.center.y - preview.y * target.radius,
+        }];
+      });
+
+      return {
+        ...current,
+        detection: {
+          ...current.detection,
+          arrows: arrows.map((arrow) => ({
+            x: arrow.x,
+            y: arrow.y,
+            confidence: arrow.confidence,
+          })),
+        },
+        arrowIds: arrows.map((arrow) => arrow.id),
+      };
+    });
   };
 
   const handleAiReview = async () => {
@@ -420,14 +473,6 @@ function App() {
   };
 
   const selectedSession = useMemo(() => sessions[sessions.length - 1] ?? null, [sessions]);
-
-  const totalSavedScore = currentSession?.ends.reduce((sum, end) => sum + end.totalScore, 0) ?? 0;
-  const runningScore = arrows.reduce((total, arrow) => total + arrow.score, 0);
-  const completedArrowCount = currentSession ? currentSession.ends.reduce((total, end) => total + end.arrows.length, 0) : 0;
-  const totalArrowCount = completedArrowCount + arrows.length;
-  const runningAverage = totalArrowCount ? (totalSavedScore + runningScore) / totalArrowCount : 0;
-  const totalSessionScore = totalSavedScore + runningScore;
-  const totalPossibleScore = plannedEnds * arrowsPerEnd * 10;
 
   if (!isDemoLoggedIn) {
     return <LoginScreen onContinue={continueToDemo} />;
@@ -485,20 +530,19 @@ function App() {
             selectedArrowIds={selectedArrowIds}
             setSelectedArrowIds={setSelectedArrowIds}
             arrowsPerEnd={arrowsPerEnd}
-            currentEndNumber={currentEndNumber}
-            totalSessionScore={totalSessionScore}
-            runningScore={runningScore}
-            totalPossibleScore={totalPossibleScore}
-            runningAverage={runningAverage}
+            progress={getSessionEndProgress(currentSession, currentEndArrows, arrowsPerEnd)}
             visionPreview={visionPreview}
             visionPhotoUrl={visionReview?.imageUrl ?? null}
-            visionDetection={visionReview?.detection ?? null}
+            visionTarget={visionReview?.detection.target ?? null}
+            visionArrows={visionArrows}
             onVisionTargetChange={updateVisionTarget}
+            onVisionArrowsChange={updateVisionArrows}
+            onVisionPreviewChange={updateVisionPreview}
             visionLoading={visionLoading}
             visionError={error}
             onVisionAnalysis={runVisionAnalysis}
-            onApplyVisionDetections={applyVisionDetections}
             onSaveEnd={saveEnd}
+            savingEnd={savingEnd}
           />
         </div>
       </div>
@@ -596,8 +640,11 @@ function App() {
               visionLoading={visionLoading}
               visionPreview={visionPreview}
               visionPhotoUrl={visionReview?.imageUrl ?? null}
-              visionDetection={visionReview?.detection ?? null}
+              visionTarget={visionReview?.detection.target ?? null}
+              visionArrows={visionArrows}
               onVisionTargetChange={updateVisionTarget}
+              onVisionArrowsChange={updateVisionArrows}
+              onVisionPreviewChange={updateVisionPreview}
               scorecardImport={scorecardImport}
               scorecardLoading={scorecardLoading}
               scorecardError={scorecardError}
@@ -612,7 +659,6 @@ function App() {
               }}
               onCreateSession={createSession}
               onVisionAnalysis={runVisionAnalysis}
-              onApplyVisionDetections={applyVisionDetections}
               onSaveEnd={saveEnd}
             />
           ) : null}

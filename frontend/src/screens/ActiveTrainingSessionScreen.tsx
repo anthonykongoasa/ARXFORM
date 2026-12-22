@@ -1,8 +1,10 @@
 import type { ChangeEvent, Dispatch, SetStateAction } from 'react';
-import type { TargetGeometry, VisionDetection } from '../lib/ai';
+import type { TargetGeometry, VisionArrow } from '../lib/ai';
+import { getEndArrowCountWarning, type SessionEndProgress } from '../lib/sessionProgress';
 import type { ArrowRecord, SessionRecord } from '../lib/types';
 import TargetCircleEditor from './TargetCircleEditor';
 import TargetEditor from './TargetEditor';
+import TargetPhotoUpload from './TargetPhotoUpload';
 import { QuickStats, StatCard } from './WorkspaceWidgets';
 
 type ActiveTrainingSessionScreenProps = {
@@ -16,19 +18,18 @@ type ActiveTrainingSessionScreenProps = {
   setSelectedArrowIds: Dispatch<SetStateAction<string[]>>;
   arrowsPerEnd: number;
   visionLoading: boolean;
-  currentEndNumber: number;
-  totalSessionScore: number;
-  runningScore: number;
-  totalPossibleScore: number;
-  runningAverage: number;
+  progress: SessionEndProgress;
   visionPreview: ArrowRecord[] | null;
   visionPhotoUrl: string | null;
-  visionDetection: VisionDetection | null;
+  visionTarget: TargetGeometry | null;
+  visionArrows: VisionArrow[];
   visionError: string;
   onVisionAnalysis: (event: ChangeEvent<HTMLInputElement>) => void;
   onVisionTargetChange: (target: TargetGeometry) => void;
-  onApplyVisionDetections: () => void;
+  onVisionArrowsChange: (arrows: VisionArrow[]) => void;
+  onVisionPreviewChange: (arrows: ArrowRecord[]) => void;
   onSaveEnd: () => void;
+  savingEnd: boolean;
 };
 
 export default function ActiveTrainingSessionScreen({
@@ -42,21 +43,34 @@ export default function ActiveTrainingSessionScreen({
   setSelectedArrowIds,
   arrowsPerEnd,
   visionLoading,
-  currentEndNumber,
-  totalSessionScore,
-  runningScore,
-  totalPossibleScore,
-  runningAverage,
+  progress,
   visionPreview,
   visionPhotoUrl,
-  visionDetection,
+  visionTarget,
+  visionArrows,
   visionError,
   onVisionAnalysis,
   onVisionTargetChange,
-  onApplyVisionDetections,
+  onVisionArrowsChange,
+  onVisionPreviewChange,
   onSaveEnd,
+  savingEnd,
 }: ActiveTrainingSessionScreenProps) {
-  const sessionComplete = session.ends.length >= session.plannedEnds;
+  const sessionComplete = progress.isComplete;
+  const overCapacity = progress.currentEndArrowCount > arrowsPerEnd;
+  const underCapacity = progress.currentEndArrowCount < arrowsPerEnd;
+  const arrowCountIncomplete = progress.currentEndArrowCount !== arrowsPerEnd;
+  const arrowCountWarning = sessionComplete
+    ? null
+    : getEndArrowCountWarning(
+        visionPreview?.length ?? null,
+        progress.currentEndArrowCount,
+        arrowsPerEnd,
+      );
+  const displayedEndScore = sessionComplete ? progress.lastEndScore : progress.currentEndScore;
+  const displayedEndArrowCount = sessionComplete
+    ? progress.lastEndArrowCount
+    : progress.currentEndArrowCount;
 
   return (
     <main className={`main-grid ${statsCollapsed ? 'stats-panel-collapsed' : ''}`}>
@@ -65,11 +79,32 @@ export default function ActiveTrainingSessionScreen({
           <h2>{session.targetType} • {session.distance}m · {session.targetSize}</h2>
           <span>{session.sessionType}</span>
         </div>
+        <div className="end-progress" role="status">
+          <div className="end-progress-label">
+            <strong>
+              {sessionComplete
+                ? `All ${session.plannedEnds} ends complete`
+                : `End ${progress.currentEndNumber} of ${session.plannedEnds}`}
+            </strong>
+            <span>
+              {progress.completedEnds} saved · {displayedEndArrowCount}/{arrowsPerEnd} arrows
+              {sessionComplete ? ' in final end' : ' this end'}
+            </span>
+          </div>
+          <progress
+            value={progress.completedEnds}
+            max={session.plannedEnds}
+            aria-label={`${progress.completedEnds} of ${session.plannedEnds} ends saved`}
+          />
+        </div>
         <div className="stats-grid compact-grid">
-          <StatCard label="Total score" value={`${totalSessionScore}`} />
-          <StatCard label="Running score" value={`${runningScore}`+ ` / ${10*currentEndNumber*arrowsPerEnd}`} />
-          <StatCard label="Max score" value={`${totalPossibleScore}`} />
-          <StatCard label="Running average" value={runningAverage.toFixed(3)} />
+          <StatCard label="Running total" value={`${progress.runningTotal} / ${progress.maxPossibleScore}`} />
+          <StatCard
+            label={sessionComplete ? 'Final end total' : 'Current end total'}
+            value={`${displayedEndScore} · ${displayedEndArrowCount}/${arrowsPerEnd} arrows`}
+          />
+          <StatCard label="Arrows recorded" value={`${displayedEndArrowCount} / ${arrowsPerEnd}`} />
+          <StatCard label="Average per arrow" value={progress.averageArrowScore.toFixed(2)} />
         </div>
         <div className="entry-methods session-layout">
           <div className="entry-card">
@@ -77,6 +112,7 @@ export default function ActiveTrainingSessionScreen({
             <TargetEditor
               arrows={arrows}
               previewArrows={visionPreview ?? undefined}
+              onPreviewArrowsChange={onVisionPreviewChange}
               setArrows={setArrows}
               selectedArrowIds={selectedArrowIds}
               setSelectedArrowIds={setSelectedArrowIds}
@@ -85,47 +121,36 @@ export default function ActiveTrainingSessionScreen({
           </div>
           <div className="entry-card">
             <h4>Photo analysis</h4>
-            <input type="file" accept="image/*" capture="environment" onChange={onVisionAnalysis} disabled={visionLoading} />
+            <TargetPhotoUpload
+              id="active-target-photo-upload"
+              imageUploaded={Boolean(visionPhotoUrl)}
+              analyzing={visionLoading}
+              onChange={onVisionAnalysis}
+            />
             {visionLoading ? <p className="muted" role="status">Analyzing target photo…</p> : null}
-            {visionPhotoUrl && visionDetection ? (
+            {visionPhotoUrl && visionTarget ? (
               <TargetCircleEditor
                 key={visionPhotoUrl}
                 imageSrc={visionPhotoUrl}
-                target={visionDetection.target}
-                arrows={visionDetection.arrows}
+                target={visionTarget}
+                arrows={visionArrows}
                 onTargetChange={onVisionTargetChange}
+                onArrowsChange={onVisionArrowsChange}
               />
             ) : null}
             {visionPreview ? (
               <div className="vision-preview">
                 <h5>{visionPreview.length} impact{visionPreview.length === 1 ? '' : 's'} detected</h5>
                 {visionPreview.length ? (
-                  <>
-                    <p className="muted">Previewed on the target. Review before adding these arrows to the end.</p>
-                    <ul className="vision-confidence-list">
-                      {visionPreview.map((arrow) => (
-                        <li key={arrow.id}>
-                          Arrow {arrow.arrowNumber} · {arrow.score} pts · {Math.round((arrow.confidence ?? 0) * 100)}% detection confidence
-                        </li>
-                      ))}
-                    </ul>
-                    <button
-                      type="button"
-                      className="primary"
-                      onClick={onApplyVisionDetections}
-                      disabled={arrows.length + visionPreview.length > arrowsPerEnd}
-                    >
-                      {arrows.length + visionPreview.length > arrowsPerEnd
-                        ? `Need room for ${visionPreview.length} arrows`
-                        : 'Add detected arrows'}
-                    </button>
-                    {arrows.length + visionPreview.length > arrowsPerEnd ? (
-                      <p className="muted">Clear some current arrows before adding all detections.</p>
-                    ) : null}
-                  </>
+                  <p className="muted">
+                    {visionPreview.reduce((total, arrow) => total + arrow.score, 0)} points · Detected arrows are included when you save this end. Tap an arrow to select it, drag to move it, or use its red Delete button. Scores update from the circle.
+                  </p>
                 ) : <p className="muted">No arrows were identified in this photo.</p>}
               </div>
             ) : <p className="muted">Upload a target photo to review AI-detected impacts.</p>}
+            {arrowCountWarning ? (
+              <p className="alert" role="alert">{arrowCountWarning}</p>
+            ) : null}
             {visionError ? <p className="alert" role="alert">{visionError}</p> : null}
           </div>
         </div>
@@ -138,10 +163,28 @@ export default function ActiveTrainingSessionScreen({
           <div><strong>Equipment:</strong> {session.equipmentConfig || '—'}</div>
           <div><strong>Notes:</strong> {session.notes || '—'}</div>
         </div>
+        {arrowCountWarning ? (
+          <p className="alert" role="alert">{arrowCountWarning}</p>
+        ) : null}
         <div className="end-actions">
-          <button className="primary" onClick={onSaveEnd} disabled={sessionComplete}>
-            {sessionComplete ? 'Session complete' : 'Save end'}
+          <button
+            className="primary"
+            onClick={onSaveEnd}
+            disabled={sessionComplete || savingEnd || arrowCountIncomplete}
+          >
+            {savingEnd
+              ? 'Saving end…'
+              : sessionComplete
+                ? 'Session complete'
+                : overCapacity
+                  ? 'Delete extra arrows to save'
+                  : underCapacity
+                    ? `Add ${arrowsPerEnd - progress.currentEndArrowCount} ${arrowsPerEnd - progress.currentEndArrowCount === 1 ? 'arrow' : 'arrows'} to continue`
+                  : progress.currentEndNumber === session.plannedEnds
+                    ? 'Save final end'
+                    : 'Save end & next'}
           </button>
+          {sessionComplete ? <p role="status">Your planned ends are complete.</p> : null}
           <button onClick={() => setArrows([])}>Clear arrows</button>
         </div>
       </section>

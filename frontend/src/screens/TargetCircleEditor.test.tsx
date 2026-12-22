@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import type { TargetGeometry } from '../lib/ai';
+import type { TargetGeometry, VisionArrow } from '../lib/ai';
 import TargetCircleEditor from './TargetCircleEditor';
 
 const initialTarget: TargetGeometry = {
@@ -13,7 +13,10 @@ beforeAll(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 });
 
-function renderEditor(onTargetChange: (target: TargetGeometry) => void) {
+function renderEditor(
+  onTargetChange: (target: TargetGeometry) => void,
+  onArrowsChange: (arrows: VisionArrow[]) => void = () => {},
+) {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -23,8 +26,9 @@ function renderEditor(onTargetChange: (target: TargetGeometry) => void) {
       <TargetCircleEditor
         imageSrc="/target.jpg"
         target={initialTarget}
-        arrows={[{ x: 110, y: 120, confidence: 0.8 }]}
+        arrows={[{ id: 'impact-1', x: 110, y: 120, confidence: 0.8 }]}
         onTargetChange={onTargetChange}
+        onArrowsChange={onArrowsChange}
       />,
     );
   });
@@ -172,6 +176,61 @@ describe('TargetCircleEditor', () => {
     expect(updatedTarget?.center.y).toBeCloseTo(110);
     expect(updatedTarget?.radius).toBeCloseTo(30);
     expect(drawButton.textContent).toBe('Draw new circle');
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it('moves an impact point on the source photo and reports its image-pixel position', () => {
+    const onArrowsChange = vi.fn();
+    const { container, root, svg } = renderEditor(vi.fn(), onArrowsChange);
+    const impact = container.querySelector('[data-arrow-id="impact-1"]');
+    expect(impact).not.toBeNull();
+    if (!impact) throw new Error('Detected impact marker did not render.');
+
+    act(() => {
+      impact.dispatchEvent(new MouseEvent('pointerdown', {
+        bubbles: true,
+        button: 0,
+        clientX: 110,
+        clientY: 120,
+      }));
+      svg.dispatchEvent(new MouseEvent('pointermove', {
+        bubbles: true,
+        clientX: 130,
+        clientY: 140,
+      }));
+      svg.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    });
+
+    const updatedArrow = onArrowsChange.mock.lastCall?.[0][0];
+    expect(updatedArrow?.x).toBeCloseTo(130);
+    expect(updatedArrow?.y).toBeCloseTo(140);
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it('shows a delete action for the tapped impact and deletes only that point', () => {
+    const onArrowsChange = vi.fn();
+    const { container, root } = renderEditor(vi.fn(), onArrowsChange);
+    const impact = container.querySelector<SVGGElement>('[data-arrow-id="impact-1"]');
+    expect(impact).not.toBeNull();
+    if (!impact) throw new Error('Detected impact marker did not render.');
+
+    act(() => {
+      impact.dispatchEvent(new MouseEvent('pointerdown', {
+        bubbles: true,
+        button: 0,
+        clientX: 110,
+        clientY: 120,
+      }));
+    });
+    expect(impact.classList.contains('selected')).toBe(true);
+    const deleteButton = container.querySelector<HTMLButtonElement>('.target-arrow-context-menu .target-delete-button');
+    expect(deleteButton?.textContent).toBe('Delete');
+
+    if (!deleteButton) throw new Error('Delete action did not appear for the selected arrow.');
+    act(() => deleteButton.click());
+    expect(onArrowsChange).toHaveBeenLastCalledWith([]);
     act(() => root.unmount());
     container.remove();
   });

@@ -68,6 +68,7 @@ const visionDetectionSchema = z.object({
 export type TargetGeometry = z.infer<typeof targetGeometrySchema>;
 /** Arrow x/y coordinates use the same uploaded-image pixel coordinate system. */
 export type VisionDetection = z.infer<typeof visionDetectionSchema>;
+export type VisionArrow = VisionDetection['arrows'][number] & { id: string };
 
 export function validateTargetGeometry(payload: unknown): TargetGeometry {
   return targetGeometrySchema.parse(payload);

@@ -68,6 +68,13 @@ button.primary {
   font-weight: 700;
 }
 
+button.primary:disabled {
+  border: 1px solid #cbd0d8;
+  background: #e2e5e9;
+  color: #747b85;
+  cursor: not-allowed;
+}
+
 button.active {
   background: rgba(114, 208, 196, 0.18);
   border-color: rgba(114, 208, 196, 0.5);
@@ -214,11 +221,8 @@ textarea {
 }
 
 .arrow.selected .arrow-marker-x {
-  stroke: var(--success);
-}
-
-.arrow.ai-preview {
-  pointer-events: none;
+  stroke: #f97316;
+  stroke-width: 3.5;
 }
 
 .arrow.ai-preview .arrow-marker-x {
@@ -226,10 +230,25 @@ textarea {
   stroke-dasharray: 3 2;
 }
 
+.arrow.ai-preview.selected .arrow-marker-x {
+  stroke: #f97316;
+  stroke-dasharray: none;
+}
+
 .arrow-number {
   fill: #ffffff;
   font-size: 11px;
   font-weight: 700;
+}
+
+.arrow-miss-marker {
+  fill: #dc2626;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.arrow.selected .arrow-miss-marker {
+  fill: #f97316;
 }
 
 .target-controls {
@@ -242,6 +261,29 @@ textarea {
   display: flex;
   gap: 0.75rem;
   margin-top: 1rem;
+}
+
+.end-progress {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.end-progress-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.end-progress-label span {
+  color: var(--muted);
+}
+
+.end-progress progress {
+  width: 100%;
+  height: 0.65rem;
+  accent-color: var(--accent);
 }
 
 .alert {
@@ -449,6 +491,90 @@ textarea {
   border-radius: 8px;
 }
 
+.target-photo-upload-control {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.target-photo-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.target-photo-upload-button {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  min-height: 68px;
+  padding: 0.8rem 1rem;
+  border: 1px solid #d6deea;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f8fbff, #edf3fa);
+  color: #263445;
+  cursor: pointer;
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.target-photo-upload-button:hover {
+  border-color: #8da6c4;
+  box-shadow: 0 5px 16px rgba(37, 65, 99, 0.12);
+  transform: translateY(-1px);
+}
+
+.target-photo-file-input:focus-visible + .target-photo-upload-button {
+  outline: 3px solid rgba(59, 130, 246, 0.35);
+  outline-offset: 2px;
+}
+
+.target-photo-upload-button.is-disabled {
+  cursor: wait;
+  opacity: 0.65;
+  transform: none;
+}
+
+.target-photo-upload-button > svg {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: #52749b;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.target-photo-upload-copy {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  text-align: left;
+}
+
+.target-photo-upload-copy strong {
+  font-size: 0.95rem;
+}
+
+.target-photo-upload-copy small {
+  color: #69798c;
+  font-size: 0.78rem;
+}
+
+.target-photo-upload-action {
+  margin-left: auto;
+  padding: 0.45rem 0.7rem;
+  border-radius: 8px;
+  background: #dce8f6;
+  color: #31577f;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
 .target-circle-overlay {
   position: absolute;
   inset: 0;
@@ -461,9 +587,21 @@ textarea {
 
 .target-photo-impact {
   stroke: #f43f5e;
-  stroke-width: 4;
+  stroke-width: 5;
   stroke-linecap: round;
-  pointer-events: none;
+  pointer-events: all;
+  cursor: grab;
+}
+
+.target-photo-impact.selected {
+  stroke: #f97316;
+  stroke-width: 8;
+}
+
+.target-photo-arrow-hit {
+  fill: transparent;
+  stroke: transparent;
+  pointer-events: all;
 }
 
 .target-photo-circle {
@@ -485,13 +623,6 @@ textarea {
 .target-photo-circle-handle {
   fill: #ffd447;
   cursor: nwse-resize;
-}
-
-.vision-confidence-list {
-  margin: 0.5rem 0 0.75rem;
-  padding-left: 1.2rem;
-  color: var(--muted);
-  font-size: 0.85rem;
 }
 
 pre {
@@ -971,31 +1102,48 @@ textarea {
   font-size: 0.8rem;
 }
 
-.target-selection-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.target-selection-actions button {
-  flex: 1 1 120px;
-  min-height: 48px;
+.miss-arrow-button {
+  min-height: 44px;
+  border: 1px dashed #d97706;
+  color: #9a4d00;
+  background: #fff7ed;
+  font-weight: 700;
   touch-action: manipulation;
 }
 
-.target-selection-actions .target-delete-button {
-  flex-basis: 100%;
-  border-color: rgba(232, 112, 112, 0.5);
-  color: #ffd3d3;
+.miss-arrow-button.active {
+  border-style: solid;
+  border-color: #f97316;
+  color: #9a3412;
+  background: #ffedd5;
 }
 
-.target-selection-actions .target-delete-button:not(:disabled) {
-  background: rgba(232, 112, 112, 0.16);
-}
-
-.target-selection-actions button:disabled {
+.miss-arrow-button:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.55;
+}
+
+.target-arrow-context-menu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(249, 115, 22, 0.4);
+  border-radius: 8px;
+  background: rgba(249, 115, 22, 0.08);
+}
+
+.target-arrow-context-menu .target-delete-button {
+  min-width: 88px;
+  min-height: 44px;
+  touch-action: manipulation;
+  border-color: #ef4444;
+  color: #b91c1c;
+  background: #fee2e2;
+  font-weight: 700;
 }
 
 .arrow-limit-status {

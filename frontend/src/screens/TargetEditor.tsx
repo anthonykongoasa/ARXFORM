@@ -1,4 +1,4 @@
-import { useEffect, useRef, type Dispatch, type PointerEvent, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type PointerEvent, type SetStateAction } from 'react';
 import type { ArrowRecord } from '../lib/types';
 import {
   clampArrowGroupDelta,
@@ -13,6 +13,7 @@ import {
 type TargetEditorProps = {
   arrows: ArrowRecord[];
   previewArrows?: ArrowRecord[];
+  onPreviewArrowsChange?: (arrows: ArrowRecord[]) => void;
   setArrows: Dispatch<SetStateAction<ArrowRecord[]>>;
   selectedArrowIds: string[];
   setSelectedArrowIds: Dispatch<SetStateAction<string[]>>;
@@ -27,6 +28,7 @@ type DragSnapshot = {
 export default function TargetEditor({
   arrows,
   previewArrows = [],
+  onPreviewArrowsChange,
   setArrows,
   selectedArrowIds,
   setSelectedArrowIds,
@@ -34,15 +36,17 @@ export default function TargetEditor({
 }: TargetEditorProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragRef = useRef<DragSnapshot | null>(null);
-  const limitReached = isArrowLimitReached(arrows.length, arrowsPerEnd);
+  const [isPlacingMiss, setIsPlacingMiss] = useState(false);
+  const allArrows = [...arrows, ...previewArrows];
+  const limitReached = isArrowLimitReached(allArrows.length, arrowsPerEnd);
 
   useEffect(() => {
-    const arrowIds = new Set(arrows.map((arrow) => arrow.id));
+    const arrowIds = new Set(allArrows.map((arrow) => arrow.id));
     setSelectedArrowIds((current) => {
       const next = current.filter((id) => arrowIds.has(id));
       return next.length === current.length ? current : next;
     });
-  }, [arrows, setSelectedArrowIds]);
+  }, [arrows, previewArrows, setSelectedArrowIds]);
 
   const handleTargetClick = (event: React.MouseEvent<SVGSVGElement>) => {
     if (dragRef.current || limitReached) return;
@@ -56,17 +60,26 @@ export default function TargetEditor({
       rect.width,
       rect.height,
     );
+    const missDistance = Math.hypot(normalized.x, normalized.y);
+    const missCoordinates = missDistance > 0
+      ? { x: normalized.x / missDistance * 1.03, y: normalized.y / missDistance * 1.03 }
+      : { x: 0, y: 1.03 };
     const nextArrow: ArrowRecord = {
       id: crypto.randomUUID(),
-      arrowNumber: arrows.length + 1,
-      x: clampNormalized(normalized.x),
-      y: clampNormalized(normalized.y),
-      score: scoreArrow(normalized.x, normalized.y),
+      arrowNumber: allArrows.length + 1,
+      x: isPlacingMiss ? missCoordinates.x : clampNormalized(normalized.x),
+      y: isPlacingMiss ? missCoordinates.y : clampNormalized(normalized.y),
+      score: isPlacingMiss ? 0 : scoreArrow(normalized.x, normalized.y),
       detectionMethod: 'manual',
     };
 
-    setArrows((current) => current.length >= arrowsPerEnd ? current : [...current, nextArrow]);
+    setArrows((current) => (
+      current.length + previewArrows.length >= arrowsPerEnd
+        ? current
+        : [...current, nextArrow]
+    ));
     setSelectedArrowIds([nextArrow.id]);
+    if (isPlacingMiss) setIsPlacingMiss(false);
   };
 
   const handleArrowPointerDown = (
@@ -74,19 +87,8 @@ export default function TargetEditor({
     arrowId: string,
   ) => {
     event.stopPropagation();
-    const wasSelected = selectedArrowIds.includes(arrowId);
-    let nextSelection: string[];
-
-    if (event.shiftKey) {
-      nextSelection = wasSelected
-        ? selectedArrowIds.filter((id) => id !== arrowId)
-        : [...selectedArrowIds, arrowId];
-      setSelectedArrowIds(nextSelection);
-      if (wasSelected) return;
-    } else {
-      nextSelection = wasSelected ? selectedArrowIds : [arrowId];
-      setSelectedArrowIds(nextSelection);
-    }
+    const nextSelection = [arrowId];
+    setSelectedArrowIds(nextSelection);
 
     const rect = svgRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -97,13 +99,27 @@ export default function TargetEditor({
       rect.width,
       rect.height,
     );
-    const selectedIds = new Set(nextSelection);
     const positions = new Map(
-      arrows
-        .filter((arrow) => selectedIds.has(arrow.id))
+      allArrows
+        .filter((arrow) => arrow.id === arrowId)
         .map((arrow) => [arrow.id, { x: arrow.x, y: arrow.y }]),
     );
     dragRef.current = { pointer, positions };
+  };
+
+  const handleArrowKeyDown = (
+    event: React.KeyboardEvent<SVGGElement>,
+    arrowId: string,
+  ) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      setSelectedArrowIds([arrowId]);
+    } else if (event.key === 'Backspace' || event.key === 'Delete') {
+      event.preventDefault();
+      setArrows((current) => current.filter((arrow) => arrow.id !== arrowId));
+      onPreviewArrowsChange?.(previewArrows.filter((arrow) => arrow.id !== arrowId));
+      setSelectedArrowIds([]);
+    }
   };
 
   const handlePointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
@@ -129,6 +145,21 @@ export default function TargetEditor({
 
       const x = clampNormalized(start.x + delta.x);
       const y = clampNormalized(start.y + delta.y);
+      return {
+        ...arrow,
+        x,
+        y,
+        score: arrow.score === 0 && arrow.detectionMethod === 'manual'
+          ? 0
+          : scoreArrow(x, y),
+      };
+    }));
+    onPreviewArrowsChange?.(previewArrows.map((arrow) => {
+      const start = drag.positions.get(arrow.id);
+      if (!start) return arrow;
+
+      const x = clampNormalized(start.x + delta.x);
+      const y = clampNormalized(start.y + delta.y);
       return { ...arrow, x, y, score: scoreArrow(x, y) };
     }));
   };
@@ -136,6 +167,7 @@ export default function TargetEditor({
   const deleteSelectedArrows = () => {
     const selectedIds = new Set(selectedArrowIds);
     setArrows((current) => current.filter((arrow) => !selectedIds.has(arrow.id)));
+    onPreviewArrowsChange?.(previewArrows.filter((arrow) => !selectedIds.has(arrow.id)));
     setSelectedArrowIds([]);
   };
 
@@ -153,9 +185,7 @@ export default function TargetEditor({
     { radius: TARGET_RING_RADII.x, color: '#f3d66a', stroke: '#dfeaf7' },
   ];
 
-  const singleSelectedArrow = selectedArrowIds.length === 1
-    ? arrows.find((arrow) => arrow.id === selectedArrowIds[0])
-    : undefined;
+  const selectedArrow = allArrows.find((arrow) => arrow.id === selectedArrowIds[0]);
 
   return (
     <div className="target-editor">
@@ -176,13 +206,23 @@ export default function TargetEditor({
           <g
             key={arrow.id}
             transform={`translate(${150 + arrow.x * TARGET_FACE_RADIUS}, ${150 - arrow.y * TARGET_FACE_RADIUS})`}
-            className="arrow ai-preview"
-            aria-hidden="true"
+            className={`arrow ai-preview ${selectedArrowIds.includes(arrow.id) ? 'selected' : ''}`}
+            role="button"
+            tabIndex={0}
+            aria-pressed={selectedArrowIds.includes(arrow.id)}
+            aria-label={`Arrow ${arrow.arrowNumber}${arrow.score === 0 ? ', miss' : ''}. Tap to select and drag to move.`}
+            onClick={(event) => event.stopPropagation()}
+            onPointerDown={(event) => handleArrowPointerDown(event, arrow.id)}
+            onKeyDown={(event) => handleArrowKeyDown(event, arrow.id)}
           >
-            <g className="arrow-marker-x" transform="scale(1.05)">
-              <line x1="-7" y1="-7" x2="7" y2="7" />
-              <line x1="-7" y1="7" x2="7" y2="-7" />
-            </g>
+            {arrow.score === 0 ? (
+              <text className="arrow-miss-marker" textAnchor="middle" dominantBaseline="central">*</text>
+            ) : (
+              <g className="arrow-marker-x" transform="scale(1.05)">
+                <line x1="-7" y1="-7" x2="7" y2="7" />
+                <line x1="-7" y1="7" x2="7" y2="-7" />
+              </g>
+            )}
             <text y={-14} textAnchor="middle" className="arrow-number">{arrow.arrowNumber}</text>
           </g>
         ))}
@@ -191,65 +231,58 @@ export default function TargetEditor({
             key={arrow.id}
             transform={`translate(${150 + arrow.x * TARGET_FACE_RADIUS}, ${150 - arrow.y * TARGET_FACE_RADIUS})`}
             className={`arrow ${selectedArrowIds.includes(arrow.id) ? 'selected' : ''}`}
+            role="button"
+            tabIndex={0}
+            aria-pressed={selectedArrowIds.includes(arrow.id)}
+            aria-label={`Arrow ${arrow.arrowNumber || index + 1}${arrow.score === 0 ? ', miss' : ''}. Tap to select and drag to move.`}
             onClick={(event) => event.stopPropagation()}
             onPointerDown={(event) => handleArrowPointerDown(event, arrow.id)}
+            onKeyDown={(event) => handleArrowKeyDown(event, arrow.id)}
           >
-            <g className="arrow-marker-x" transform="scale(1.05)">
-              <line x1="-7" y1="-7" x2="7" y2="7" />
-              <line x1="-7" y1="7" x2="7" y2="-7" />
-            </g>
+            {arrow.score === 0 ? (
+              <text className="arrow-miss-marker" textAnchor="middle" dominantBaseline="central">*</text>
+            ) : (
+              <g className="arrow-marker-x" transform="scale(1.05)">
+                <line x1="-7" y1="-7" x2="7" y2="7" />
+                <line x1="-7" y1="7" x2="7" y2="-7" />
+              </g>
+            )}
             <text y={-14} textAnchor="middle" className="arrow-number">{arrow.arrowNumber || index + 1}</text>
           </g>
         ))}
       </svg>
       <div className="target-controls">
         <span className="arrow-limit-status" role="status">
-          {arrows.length}/{arrowsPerEnd} arrows
+          {allArrows.length}/{arrowsPerEnd} arrows
           {limitReached ? ' · End complete. Save it to continue.' : ''}
         </span>
         <span className="target-selection-hint">
-          {selectedArrowIds.length > 1
-            ? 'Drag any selected point to move them together.'
-            : 'Tap a point to select it; drag to move. Select all to edit the group.'}
+          {isPlacingMiss
+            ? 'Tap the approximate direction of the miss to place * just outside the target.'
+            : 'Tap an arrow to select it, then drag to move it.'}
         </span>
-        <div className="target-selection-actions">
-          <button
-            type="button"
-            disabled={!arrows.length}
-            onClick={() => setSelectedArrowIds(arrows.map((arrow) => arrow.id))}
-          >
-            Select all
-          </button>
-          <button
-            type="button"
-            disabled={!selectedArrowIds.length}
-            onClick={() => setSelectedArrowIds([])}
-          >
-            Clear selection
-          </button>
-          <button
-            type="button"
-            className="target-delete-button"
-            disabled={!selectedArrowIds.length}
-            onClick={deleteSelectedArrows}
-          >
-            Delete selected{selectedArrowIds.length ? ` (${selectedArrowIds.length})` : ''}
-          </button>
-          {singleSelectedArrow ? (
+        <button
+          type="button"
+          className={`miss-arrow-button ${isPlacingMiss ? 'active' : ''}`}
+          aria-pressed={isPlacingMiss}
+          disabled={limitReached}
+          onClick={() => setIsPlacingMiss((placing) => !placing)}
+        >
+          {isPlacingMiss ? 'Cancel miss' : 'Add a miss (*)'}
+        </button>
+        {selectedArrow ? (
+          <div className="target-arrow-context-menu" role="group" aria-label={`Arrow ${selectedArrow.arrowNumber} actions`}>
+            <span>Arrow {selectedArrow.arrowNumber} selected</span>
             <button
               type="button"
-              onClick={() => {
-                setArrows((current) => current.map((arrow) => (
-                  arrow.id === singleSelectedArrow.id
-                    ? { ...arrow, score: scoreArrow(arrow.x, arrow.y) }
-                    : arrow
-                )));
-              }}
+              className="target-delete-button"
+              aria-label={`Delete arrow ${selectedArrow.arrowNumber}`}
+              onClick={deleteSelectedArrows}
             >
-              Re-score
+              Delete
             </button>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </div>
     </div>
   );

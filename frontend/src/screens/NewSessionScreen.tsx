@@ -8,10 +8,12 @@ import {
   type DragEvent,
   type KeyboardEvent,
 } from 'react';
-import type { ScorecardExtraction, TargetGeometry, VisionDetection } from '../lib/ai';
+import type { ScorecardExtraction, TargetGeometry, VisionArrow } from '../lib/ai';
+import { getEndArrowCountWarning } from '../lib/sessionProgress';
 import type { ArrowRecord, SessionRecord } from '../lib/types';
 import TargetCircleEditor from './TargetCircleEditor';
 import TargetEditor from './TargetEditor';
+import TargetPhotoUpload from './TargetPhotoUpload';
 import type { SessionForm } from './types';
 
 const targetOptions = ['WA 122 cm', 'WA 100 cm', 'WA 80 cm', 'WA 60 cm', 'WA 40 cm'];
@@ -29,7 +31,8 @@ type NewSessionScreenProps = {
   visionLoading: boolean;
   visionPreview: ArrowRecord[] | null;
   visionPhotoUrl: string | null;
-  visionDetection: VisionDetection | null;
+  visionTarget: TargetGeometry | null;
+  visionArrows: VisionArrow[];
   scorecardImport: ScorecardExtraction | null;
   scorecardLoading: boolean;
   scorecardError: string;
@@ -41,7 +44,8 @@ type NewSessionScreenProps = {
   onCreateSession: () => void;
   onVisionAnalysis: (event: ChangeEvent<HTMLInputElement>) => void;
   onVisionTargetChange: (target: TargetGeometry) => void;
-  onApplyVisionDetections: () => void;
+  onVisionArrowsChange: (arrows: VisionArrow[]) => void;
+  onVisionPreviewChange: (arrows: ArrowRecord[]) => void;
   onSaveEnd: () => void;
 };
 
@@ -58,7 +62,8 @@ export default function NewSessionScreen({
   visionLoading,
   visionPreview,
   visionPhotoUrl,
-  visionDetection,
+  visionTarget,
+  visionArrows,
   scorecardImport,
   scorecardLoading,
   scorecardError,
@@ -70,7 +75,8 @@ export default function NewSessionScreen({
   onCreateSession,
   onVisionAnalysis,
   onVisionTargetChange,
-  onApplyVisionDetections,
+  onVisionArrowsChange,
+  onVisionPreviewChange,
   onSaveEnd,
 }: NewSessionScreenProps) {
   const scorecardInputRef = useRef<HTMLInputElement>(null);
@@ -127,6 +133,14 @@ export default function NewSessionScreen({
   const arrowsPerEndOptions = [...new Set([3, 6, form.arrowsPerEnd])].sort((a, b) => a - b);
   const availableTargetOptions = [...new Set([form.targetType, ...targetOptions])];
   const availableTargetSizes = [...new Set([form.targetSize, '122 cm', '100 cm', '80 cm', '60 cm', '40 cm'])];
+  const draftArrowCount = arrows.length + (visionPreview?.length ?? 0);
+  const draftOverCapacity = draftArrowCount > arrowsPerEnd;
+  const draftUnderCapacity = draftArrowCount < arrowsPerEnd;
+  const draftArrowWarning = getEndArrowCountWarning(
+    visionPreview?.length ?? null,
+    draftArrowCount,
+    arrowsPerEnd,
+  );
 
   return (
     <>
@@ -470,6 +484,7 @@ export default function NewSessionScreen({
               <TargetEditor
                 arrows={arrows}
                 previewArrows={visionPreview ?? undefined}
+                onPreviewArrowsChange={onVisionPreviewChange}
                 setArrows={setArrows}
                 selectedArrowIds={selectedArrowIds}
                 setSelectedArrowIds={setSelectedArrowIds}
@@ -479,25 +494,25 @@ export default function NewSessionScreen({
 
             <div className="entry-card">
               <h4>Photo analysis</h4>
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
+              <TargetPhotoUpload
+                id="session-target-photo-upload"
+                imageUploaded={Boolean(visionPhotoUrl)}
+                analyzing={visionLoading}
                 onChange={onVisionAnalysis}
-                disabled={visionLoading}
               />
 
               {visionLoading ? (
                 <p className="muted" role="status">Analyzing target photo…</p>
               ) : null}
 
-              {visionPhotoUrl && visionDetection ? (
+              {visionPhotoUrl && visionTarget ? (
                 <TargetCircleEditor
                   key={visionPhotoUrl}
                   imageSrc={visionPhotoUrl}
-                  target={visionDetection.target}
-                  arrows={visionDetection.arrows}
+                  target={visionTarget}
+                  arrows={visionArrows}
                   onTargetChange={onVisionTargetChange}
+                  onArrowsChange={onVisionArrowsChange}
                 />
               ) : null}
 
@@ -508,37 +523,9 @@ export default function NewSessionScreen({
                   </h5>
 
                   {visionPreview.length ? (
-                    <>
-                      <p className="muted">
-                        Previewed on the target. Review before adding these arrows to the end.
-                      </p>
-
-                      <ul className="vision-confidence-list">
-                        {visionPreview.map((arrow) => (
-                          <li key={arrow.id}>
-                            Arrow {arrow.arrowNumber} · {arrow.score} pts ·{' '}
-                            {Math.round((arrow.confidence ?? 0) * 100)}% detection confidence
-                          </li>
-                        ))}
-                      </ul>
-
-                      <button
-                        type="button"
-                        className="primary"
-                        onClick={onApplyVisionDetections}
-                        disabled={arrows.length + visionPreview.length > arrowsPerEnd}
-                      >
-                        {arrows.length + visionPreview.length > arrowsPerEnd
-                          ? `Need room for ${visionPreview.length} arrows`
-                          : 'Add detected arrows'}
-                      </button>
-
-                      {arrows.length + visionPreview.length > arrowsPerEnd ? (
-                        <p className="muted">
-                          Clear some current arrows before adding all detections.
-                        </p>
-                      ) : null}
-                    </>
+                    <p className="muted">
+                      {visionPreview.reduce((total, arrow) => total + arrow.score, 0)} points · Detected arrows are included when you save this end. Scores update from the circle.
+                    </p>
                   ) : (
                     <p className="muted">No arrows were identified in this photo.</p>
                   )}
@@ -548,11 +535,31 @@ export default function NewSessionScreen({
                   Upload a target photo to review AI-detected impacts.
                 </p>
               )}
+              {draftArrowWarning ? (
+                <p className="alert" role="alert">{draftArrowWarning}</p>
+              ) : null}
             </div>
           </div>
 
+          {draftArrowWarning ? (
+            <p className="alert" role="alert">{draftArrowWarning}</p>
+          ) : null}
           <div className="end-actions">
-            <button className="primary" onClick={onSaveEnd}>Save end</button>
+            <button
+              className="primary"
+              onClick={onSaveEnd}
+              disabled={draftArrowCount !== arrowsPerEnd || currentSession.ends.length >= currentSession.plannedEnds}
+            >
+              {currentSession.ends.length >= currentSession.plannedEnds
+                ? 'Session complete'
+                : draftOverCapacity
+                  ? 'Delete extra arrows to save'
+                  : draftUnderCapacity
+                    ? `Add ${arrowsPerEnd - draftArrowCount} ${arrowsPerEnd - draftArrowCount === 1 ? 'arrow' : 'arrows'} to continue`
+                : currentSession.ends.length + 1 === currentSession.plannedEnds
+                  ? 'Save final end'
+                  : 'Save end & next'}
+            </button>
             <button onClick={() => setArrows([])}>Clear arrows</button>
           </div>
         </>
