@@ -28,13 +28,14 @@ Features, interfaces, and data structures may change.
 
 ## Get started
 
-You’ll need [Node.js](https://nodejs.org/) and npm.
+You’ll need [Node.js](https://nodejs.org/) and pnpm. The repository pins pnpm `11.13.0` in `package.json`.
 
 ```sh
 git clone https://github.com/anthonykongoasa/ARXFORM
 cd ARXFORM
-npm install
-npm run dev
+corepack enable
+pnpm install
+pnpm run dev
 ```
 
 Open [http://localhost:5173](http://localhost:5173). The app starts with a demo-only login screen; continue to enter the workspace. It does not create an account or authenticate a user.
@@ -61,7 +62,7 @@ pip install -r backend/vision_service/requirements.txt
 
 export RFDETR_CHECKPOINT="/path/to/checkpoint_best_ema.pth"
 export RFDETR_DEVICE="cpu"
-npm run dev:vision
+pnpm run dev:vision
 ```
 
 Set `RFDETR_SERVICE_URL=http://127.0.0.1:8001/predict` in the root `.env` to enable it in Express. The Python service always uses a confidence threshold of `0.2`. Set `RFDETR_CHECKPOINT` to the trained `.pth` artifact; keep model weights and dataset files outside the repository. `RFDETR_DEVICE` accepts the device supported by the installed RF-DETR/PyTorch runtime. The Python service validates the checkpoint's `impact_point` and `target` class names and filters out target boxes. Keep the existing Gemma/Ollama service available for target-face geometry.
@@ -88,10 +89,10 @@ index.html              Vite entry point
 ## Useful commands
 
 ```sh
-npm run dev       # Start the frontend and backend
-npm run build     # Type-check and create a production frontend build
-npm test          # Run the test suite
-npm run preview   # Preview the production build
+pnpm run dev       # Start the frontend and backend
+pnpm run build     # Type-check and create a production frontend build
+pnpm test          # Run the test suite
+pnpm run preview   # Preview the production build
 ```
 
 ## Built with
