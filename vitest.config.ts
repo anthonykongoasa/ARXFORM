@@ -3,6 +3,10 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'jsdom',
-    include: ['frontend/src/**/*.test.ts', 'frontend/src/**/*.test.tsx'],
+    include: [
+      'frontend/src/**/*.test.ts',
+      'frontend/src/**/*.test.tsx',
+      'backend/src/**/*.test.ts',
+    ],
   },
 });

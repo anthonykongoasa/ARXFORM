@@ -1,3 +1,5 @@
+import type { TargetGeometry } from './ai';
+
 export const TARGET_FACE_RADIUS = 140;
 export const TARGET_VIEWBOX_RADIUS = 150;
 export const TARGET_RING_RADII = {
@@ -70,6 +72,24 @@ export function clampNormalized(value: number): number {
   return Math.max(-1, Math.min(1, value));
 }
 
+export function clampArrowGroupDelta(
+  points: Array<{ x: number; y: number }>,
+  deltaX: number,
+  deltaY: number,
+): { x: number; y: number } {
+  if (!points.length) return { x: 0, y: 0 };
+
+  const minDeltaX = Math.max(...points.map((point) => -1 - point.x));
+  const maxDeltaX = Math.min(...points.map((point) => 1 - point.x));
+  const minDeltaY = Math.max(...points.map((point) => -1 - point.y));
+  const maxDeltaY = Math.min(...points.map((point) => 1 - point.y));
+
+  return {
+    x: Math.max(minDeltaX, Math.min(maxDeltaX, deltaX)),
+    y: Math.max(minDeltaY, Math.min(maxDeltaY, deltaY)),
+  };
+}
+
 export function normalizePointFromPixels(px: number, py: number, width: number, height: number): { x: number; y: number } {
   const faceScale = TARGET_VIEWBOX_RADIUS / TARGET_FACE_RADIUS;
   const x = ((px / width) * 2 - 1) * faceScale;
@@ -100,5 +120,24 @@ export function normalizePointFromTargetImage(
     x: radialDistance * Math.cos(angle),
     y: radialDistance * Math.sin(angle),
     radialDistance,
+  };
+}
+
+export function scoreImagePointAgainstTargetCircle(
+  px: number,
+  py: number,
+  target: TargetGeometry,
+): { x: number; y: number; radialDistance: number; score: number } {
+  const point = normalizePointFromTargetImage(
+    px,
+    py,
+    target.center.x,
+    target.center.y,
+    target.radius,
+  );
+
+  return {
+    ...point,
+    score: scoreArrowAtNormalizedDistance(point.radialDistance),
   };
 }

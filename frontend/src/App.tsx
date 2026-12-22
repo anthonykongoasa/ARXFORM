@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { detectArrows, readScorecard, buildFallbackAiInsight, validateAiInsight, type ScorecardExtraction } from './lib/ai';
+import {
+  analyzeTargetImage,
+  buildFallbackAiInsight,
+  readScorecard,
+  validateAiInsight,
+  type ScorecardExtraction,
+  type TargetGeometry,
+  type VisionDetection,
+} from './lib/ai';
 import { sortSessionsByDate, summarizeSession } from './lib/statistics';
-import { normalizePointFromTargetImage, scoreArrowAtNormalizedDistance } from './lib/target';
+import { scoreImagePointAgainstTargetCircle } from './lib/target';
 import type { ArrowRecord, SessionDetailsUpdate, SessionRecord } from './lib/types';
 import ActiveTrainingSessionScreen from './screens/ActiveTrainingSessionScreen';
 import LoginScreen from './screens/LoginScreen';
@@ -26,6 +34,12 @@ const defaultSessionForm: SessionForm = {
   equipmentConfig: '',
 };
 
+type VisionReview = {
+  imageUrl: string;
+  detection: VisionDetection;
+  arrowIds: string[];
+};
+
 function App() {
   const [isDemoLoggedIn, setIsDemoLoggedIn] = useState(() => sessionStorage.getItem('form-demo-session') === 'active');
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
@@ -33,13 +47,13 @@ function App() {
   const [sessionForm, setSessionForm] = useState(defaultSessionForm);
   const [arrows, setArrows] = useState<ArrowRecord[]>([]);
 
-  const [selectedArrowId, setSelectedArrowId] = useState<string | null>(null);
+  const [selectedArrowIds, setSelectedArrowIds] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('new');
   const [viewMode, setViewMode] = useState<'setup' | 'session'>('setup');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [statsCollapsed, setStatsCollapsed] = useState(false);
   const [analysis, setAnalysis] = useState<any>(null);
-  const [visionPreview, setVisionPreview] = useState<ArrowRecord[] | null>(null);
+  const [visionReview, setVisionReview] = useState<VisionReview | null>(null);
   const [visionLoading, setVisionLoading] = useState(false);
   const [scorecardImport, setScorecardImport] = useState<ScorecardExtraction | null>(null);
   const [scorecardLoading, setScorecardLoading] = useState(false);
@@ -55,6 +69,35 @@ function App() {
   const arrowsPerEnd = currentSession?.arrowsPerEnd ?? sessionForm.arrowsPerEnd;
   const plannedEnds = currentSession?.plannedEnds ?? sessionForm.ends;
   const currentEndNumber = (currentSession?.ends.length ?? 0) + 1;
+  const visionPreview = useMemo(() => {
+    if (!visionReview) return null;
+
+    return visionReview.detection.arrows.map((arrow, index) => {
+      const point = scoreImagePointAgainstTargetCircle(
+        arrow.x,
+        arrow.y,
+        visionReview.detection.target,
+      );
+
+      return {
+        id: visionReview.arrowIds[index]!,
+        arrowNumber: arrows.length + index + 1,
+        x: point.x,
+        y: point.y,
+        score: point.score,
+        detectionMethod: 'ai' as const,
+        coordinatesRecorded: true,
+        confidence: arrow.confidence,
+      };
+    });
+  }, [arrows.length, visionReview]);
+
+  useEffect(() => {
+    const imageUrl = visionReview?.imageUrl;
+    return () => {
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
+    };
+  }, [visionReview?.imageUrl]);
 
   const continueToDemo = () => {
     sessionStorage.setItem('form-demo-session', 'active');
@@ -120,8 +163,8 @@ function App() {
     }
 
     setArrows([]);
-    setSelectedArrowId(null);
-    setVisionPreview(null);
+    setSelectedArrowIds([]);
+    setVisionReview(null);
     await loadSessions();
   };
 
@@ -182,7 +225,7 @@ function App() {
       setSessions((current) => sortSessionsByDate([...current, created]));
       setCurrentSessionId(created.id);
       setArrows([]);
-      setVisionPreview(null);
+      setVisionReview(null);
       setScorecardImport(null);
       setScorecardDate('');
       setViewMode('session');
@@ -266,8 +309,8 @@ function App() {
       if (currentSessionId === sessionId) {
         setCurrentSessionId(null);
         setArrows([]);
-        setSelectedArrowId(null);
-        setVisionPreview(null);
+        setSelectedArrowIds([]);
+        setVisionReview(null);
         setViewMode('setup');
         setActiveTab('history');
       }
@@ -310,34 +353,20 @@ function App() {
 
     try {
       setError('');
-      setVisionPreview(null);
+      setVisionReview(null);
       setVisionLoading(true);
 
-      const detection = await detectArrows(file);
-      const detectedArrows = detection.arrows.map((arrow, index) => {
-        const { radialDistance, ...point } = normalizePointFromTargetImage(
-          arrow.x,
-          arrow.y,
-          detection.target.center.x,
-          detection.target.center.y,
-          detection.target.radius,
-        );
-
-        return {
-          id: crypto.randomUUID(),
-          arrowNumber: arrows.length + index + 1,
-          ...point,
-          score: scoreArrowAtNormalizedDistance(radialDistance),
-          detectionMethod: 'ai' as const,
-          coordinatesRecorded: true,
-          confidence: arrow.confidence,
-        };
+      const { detection, image } = await analyzeTargetImage(file);
+      setVisionReview({
+        imageUrl: URL.createObjectURL(image),
+        detection,
+        arrowIds: detection.arrows.map(() => crypto.randomUUID()),
       });
-      setVisionPreview(detectedArrows);
     } catch (error) {
       console.error('Vision analysis failed:', error);
-      setVisionPreview(null);
-      setError('Unable to analyze target image. Check that GEMMA is available and the photo contains a visible target.');
+      setVisionReview(null);
+      const detail = error instanceof Error ? error.message : 'Unknown vision analysis error.';
+      setError(`Unable to analyze target image: ${detail}`);
     } finally {
       setVisionLoading(false);
       event.target.value = '';
@@ -354,9 +383,15 @@ function App() {
         arrowNumber: current.length + index + 1,
       })),
     ]);
-    setSelectedArrowId(null);
-    setVisionPreview(null);
+    setSelectedArrowIds([]);
+    setVisionReview(null);
     setError('');
+  };
+
+  const updateVisionTarget = (target: TargetGeometry) => {
+    setVisionReview((current) => current
+      ? { ...current, detection: { ...current.detection, target } }
+      : current);
   };
 
   const handleAiReview = async () => {
@@ -447,8 +482,8 @@ function App() {
             onToggleStats={() => setStatsCollapsed((collapsed) => !collapsed)}
             arrows={arrows}
             setArrows={setArrows}
-            selectedArrowId={selectedArrowId}
-            setSelectedArrowId={setSelectedArrowId}
+            selectedArrowIds={selectedArrowIds}
+            setSelectedArrowIds={setSelectedArrowIds}
             arrowsPerEnd={arrowsPerEnd}
             currentEndNumber={currentEndNumber}
             totalSessionScore={totalSessionScore}
@@ -456,6 +491,9 @@ function App() {
             totalPossibleScore={totalPossibleScore}
             runningAverage={runningAverage}
             visionPreview={visionPreview}
+            visionPhotoUrl={visionReview?.imageUrl ?? null}
+            visionDetection={visionReview?.detection ?? null}
+            onVisionTargetChange={updateVisionTarget}
             visionLoading={visionLoading}
             visionError={error}
             onVisionAnalysis={runVisionAnalysis}
@@ -551,12 +589,15 @@ function App() {
               currentSession={currentSession}
               arrows={arrows}
               setArrows={setArrows}
-              selectedArrowId={selectedArrowId}
-              setSelectedArrowId={setSelectedArrowId}
+              selectedArrowIds={selectedArrowIds}
+              setSelectedArrowIds={setSelectedArrowIds}
               arrowsPerEnd={arrowsPerEnd}
               loading={loading}
               visionLoading={visionLoading}
               visionPreview={visionPreview}
+              visionPhotoUrl={visionReview?.imageUrl ?? null}
+              visionDetection={visionReview?.detection ?? null}
+              onVisionTargetChange={updateVisionTarget}
               scorecardImport={scorecardImport}
               scorecardLoading={scorecardLoading}
               scorecardError={scorecardError}

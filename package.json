@@ -7,6 +7,7 @@
     "dev": "concurrently -k \"npm:dev:backend\" \"npm:dev:frontend\"",
     "dev:backend": "tsx watch backend/src/index.ts",
     "dev:frontend": "vite --host 0.0.0.0 --port 5173",
+    "dev:vision": "python3 -m uvicorn main:app --app-dir backend/vision_service --host 127.0.0.1 --port 8001",
     "dev:client": "vite --host 0.0.0.0 --port 5173",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0 --port 4173",

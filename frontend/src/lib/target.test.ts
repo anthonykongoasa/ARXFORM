@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getArrowDistanceMm, getTargetRing, isArrowLimitReached, isArrowXRing, normalizePointFromPixels, normalizePointFromTargetImage, scoreArrow, scoreArrowAtNormalizedDistance } from './target';
+import { clampArrowGroupDelta, getArrowDistanceMm, getTargetRing, isArrowLimitReached, isArrowXRing, normalizePointFromPixels, normalizePointFromTargetImage, scoreArrow, scoreArrowAtNormalizedDistance, scoreImagePointAgainstTargetCircle } from './target';
 
 describe('target scoring', () => {
   it('detects when an end has reached its configured arrow limit', () => {
@@ -47,9 +47,33 @@ describe('target scoring', () => {
     expect(topPoint.radialDistance).toBe(1);
   });
 
+  it('clamps a group translation so all arrows remain on the target', () => {
+    const delta = clampArrowGroupDelta(
+      [{ x: -0.9, y: 0.5 }, { x: 0.7, y: -0.5 }],
+      0.5,
+      -0.6,
+    );
+    expect(delta.x).toBeCloseTo(0.3);
+    expect(delta.y).toBeCloseTo(-0.5);
+  });
+
   it('scores AI arrow positions from normalized radial distance, not AI-supplied scores', () => {
     const point = normalizePointFromTargetImage(120, 100, 100, 100, 140);
     expect(scoreArrowAtNormalizedDistance(point.radialDistance)).toBe(9);
+  });
+
+  it('uses the same edited image circle to normalize impacts and calculate ring scores', () => {
+    const target = { center: { x: 100, y: 100 }, radius: 100 };
+    const nearCenter = scoreImagePointAgainstTargetCircle(110, 100, target);
+    const resizedTarget = scoreImagePointAgainstTargetCircle(110, 100, {
+      ...target,
+      radius: 50,
+    });
+
+    expect(nearCenter.x).toBeCloseTo(0.1);
+    expect(nearCenter.score).toBe(10);
+    expect(resizedTarget.x).toBeCloseTo(0.2);
+    expect(resizedTarget.score).toBe(9);
   });
 
   it('uses the exact radial distance at scoring-ring boundaries', () => {

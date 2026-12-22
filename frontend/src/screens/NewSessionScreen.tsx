@@ -8,8 +8,9 @@ import {
   type DragEvent,
   type KeyboardEvent,
 } from 'react';
+import type { ScorecardExtraction, TargetGeometry, VisionDetection } from '../lib/ai';
 import type { ArrowRecord, SessionRecord } from '../lib/types';
-import type { ScorecardExtraction } from '../lib/ai';
+import TargetCircleEditor from './TargetCircleEditor';
 import TargetEditor from './TargetEditor';
 import type { SessionForm } from './types';
 
@@ -21,12 +22,14 @@ type NewSessionScreenProps = {
   currentSession: SessionRecord | null;
   arrows: ArrowRecord[];
   setArrows: Dispatch<SetStateAction<ArrowRecord[]>>;
-  selectedArrowId: string | null;
-  setSelectedArrowId: Dispatch<SetStateAction<string | null>>;
+  selectedArrowIds: string[];
+  setSelectedArrowIds: Dispatch<SetStateAction<string[]>>;
   arrowsPerEnd: number;
   loading: boolean;
   visionLoading: boolean;
   visionPreview: ArrowRecord[] | null;
+  visionPhotoUrl: string | null;
+  visionDetection: VisionDetection | null;
   scorecardImport: ScorecardExtraction | null;
   scorecardLoading: boolean;
   scorecardError: string;
@@ -37,6 +40,7 @@ type NewSessionScreenProps = {
   onDiscardScorecardImport: () => void;
   onCreateSession: () => void;
   onVisionAnalysis: (event: ChangeEvent<HTMLInputElement>) => void;
+  onVisionTargetChange: (target: TargetGeometry) => void;
   onApplyVisionDetections: () => void;
   onSaveEnd: () => void;
 };
@@ -47,12 +51,14 @@ export default function NewSessionScreen({
   currentSession,
   arrows,
   setArrows,
-  selectedArrowId,
-  setSelectedArrowId,
+  selectedArrowIds,
+  setSelectedArrowIds,
   arrowsPerEnd,
   loading,
   visionLoading,
   visionPreview,
+  visionPhotoUrl,
+  visionDetection,
   scorecardImport,
   scorecardLoading,
   scorecardError,
@@ -63,6 +69,7 @@ export default function NewSessionScreen({
   onDiscardScorecardImport,
   onCreateSession,
   onVisionAnalysis,
+  onVisionTargetChange,
   onApplyVisionDetections,
   onSaveEnd,
 }: NewSessionScreenProps) {
@@ -127,14 +134,23 @@ export default function NewSessionScreen({
         <h2>Session setup</h2>
       </div>
 
-      <section className="scorecard-import-card" aria-labelledby="scorecard-import-title">
-        <div className="scorecard-import-intro">
-          <h3 id="scorecard-import-title">Import a scorecard</h3>
-          <p className="section-description">
-            Upload a scorecard PDF or image. ARXFORM will extract your scores
-            for you to review before saving.
-          </p>
-        </div>
+          <section className="scorecard-import-card" aria-labelledby="scorecard-import-title">
+      <div className="scorecard-import-intro">
+        <h3 id="scorecard-import-title">
+          Import a scorecard
+          <span className="beta-badge">BETA</span>
+        </h3>
+
+        <p className="section-description">
+          Upload a scorecard PDF or image. ARXFORM will extract your scores
+          for you to review before saving.
+        </p>
+
+        <p className="scorecard-ai-disclaimer">
+          AI scorecard reading may be inaccurate. Please double-check all
+          extracted information and scores before saving your session.
+        </p>
+      </div>
 
         <div
           className={`scorecard-dropzone ${isScorecardDragging ? 'is-dragging' : ''} ${scorecardLoading ? 'is-uploading' : ''}`}
@@ -455,8 +471,8 @@ export default function NewSessionScreen({
                 arrows={arrows}
                 previewArrows={visionPreview ?? undefined}
                 setArrows={setArrows}
-                selectedArrowId={selectedArrowId}
-                setSelectedArrowId={setSelectedArrowId}
+                selectedArrowIds={selectedArrowIds}
+                setSelectedArrowIds={setSelectedArrowIds}
                 arrowsPerEnd={arrowsPerEnd}
               />
             </div>
@@ -473,6 +489,16 @@ export default function NewSessionScreen({
 
               {visionLoading ? (
                 <p className="muted" role="status">Analyzing target photo…</p>
+              ) : null}
+
+              {visionPhotoUrl && visionDetection ? (
+                <TargetCircleEditor
+                  key={visionPhotoUrl}
+                  imageSrc={visionPhotoUrl}
+                  target={visionDetection.target}
+                  arrows={visionDetection.arrows}
+                  onTargetChange={onVisionTargetChange}
+                />
               ) : null}
 
               {visionPreview ? (

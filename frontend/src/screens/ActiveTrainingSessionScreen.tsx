@@ -1,5 +1,7 @@
 import type { ChangeEvent, Dispatch, SetStateAction } from 'react';
+import type { TargetGeometry, VisionDetection } from '../lib/ai';
 import type { ArrowRecord, SessionRecord } from '../lib/types';
+import TargetCircleEditor from './TargetCircleEditor';
 import TargetEditor from './TargetEditor';
 import { QuickStats, StatCard } from './WorkspaceWidgets';
 
@@ -10,8 +12,8 @@ type ActiveTrainingSessionScreenProps = {
   onToggleStats: () => void;
   arrows: ArrowRecord[];
   setArrows: Dispatch<SetStateAction<ArrowRecord[]>>;
-  selectedArrowId: string | null;
-  setSelectedArrowId: Dispatch<SetStateAction<string | null>>;
+  selectedArrowIds: string[];
+  setSelectedArrowIds: Dispatch<SetStateAction<string[]>>;
   arrowsPerEnd: number;
   visionLoading: boolean;
   currentEndNumber: number;
@@ -20,8 +22,11 @@ type ActiveTrainingSessionScreenProps = {
   totalPossibleScore: number;
   runningAverage: number;
   visionPreview: ArrowRecord[] | null;
+  visionPhotoUrl: string | null;
+  visionDetection: VisionDetection | null;
   visionError: string;
   onVisionAnalysis: (event: ChangeEvent<HTMLInputElement>) => void;
+  onVisionTargetChange: (target: TargetGeometry) => void;
   onApplyVisionDetections: () => void;
   onSaveEnd: () => void;
 };
@@ -33,8 +38,8 @@ export default function ActiveTrainingSessionScreen({
   onToggleStats,
   arrows,
   setArrows,
-  selectedArrowId,
-  setSelectedArrowId,
+  selectedArrowIds,
+  setSelectedArrowIds,
   arrowsPerEnd,
   visionLoading,
   currentEndNumber,
@@ -43,8 +48,11 @@ export default function ActiveTrainingSessionScreen({
   totalPossibleScore,
   runningAverage,
   visionPreview,
+  visionPhotoUrl,
+  visionDetection,
   visionError,
   onVisionAnalysis,
+  onVisionTargetChange,
   onApplyVisionDetections,
   onSaveEnd,
 }: ActiveTrainingSessionScreenProps) {
@@ -70,8 +78,8 @@ export default function ActiveTrainingSessionScreen({
               arrows={arrows}
               previewArrows={visionPreview ?? undefined}
               setArrows={setArrows}
-              selectedArrowId={selectedArrowId}
-              setSelectedArrowId={setSelectedArrowId}
+              selectedArrowIds={selectedArrowIds}
+              setSelectedArrowIds={setSelectedArrowIds}
               arrowsPerEnd={arrowsPerEnd}
             />
           </div>
@@ -79,6 +87,15 @@ export default function ActiveTrainingSessionScreen({
             <h4>Photo analysis</h4>
             <input type="file" accept="image/*" capture="environment" onChange={onVisionAnalysis} disabled={visionLoading} />
             {visionLoading ? <p className="muted" role="status">Analyzing target photo…</p> : null}
+            {visionPhotoUrl && visionDetection ? (
+              <TargetCircleEditor
+                key={visionPhotoUrl}
+                imageSrc={visionPhotoUrl}
+                target={visionDetection.target}
+                arrows={visionDetection.arrows}
+                onTargetChange={onVisionTargetChange}
+              />
+            ) : null}
             {visionPreview ? (
               <div className="vision-preview">
                 <h5>{visionPreview.length} impact{visionPreview.length === 1 ? '' : 's'} detected</h5>

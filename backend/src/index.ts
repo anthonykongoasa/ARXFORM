@@ -13,6 +13,10 @@ import {
   validateScorecardExtraction,
   validateVisionDetection,
 } from '../../frontend/src/lib/ai';
+import {
+  combineVisionDetections,
+  getDetectedTargetBox,
+} from './visionService';
 
 dotenv.config();
 
@@ -457,6 +461,34 @@ async function analyzeImageWithGemma(image: Buffer, prompt: string): Promise<unk
   return JSON.parse(content);
 }
 
+async function analyzeImageWithRfdetr(
+  image: Buffer,
+  mimeType: string,
+): Promise<unknown> {
+  const serviceUrl = process.env.RFDETR_SERVICE_URL;
+  if (!serviceUrl) {
+    throw new Error('RFDETR_SERVICE_URL is not configured.');
+  }
+
+  const formData = new FormData();
+  formData.append(
+    'image',
+    new Blob([new Uint8Array(image)], { type: mimeType }),
+    'target-image',
+  );
+
+  const response = await fetch(serviceUrl, {
+    method: 'POST',
+    body: formData,
+    signal: AbortSignal.timeout(90_000),
+  });
+  if (!response.ok) {
+    throw new Error(`RF-DETR service returned status ${response.status}.`);
+  }
+
+  return response.json();
+}
+
 app.post(
   '/api/ai/vision',
   upload.single('image'),
@@ -466,6 +498,37 @@ app.post(
         res.status(400).json({
           message: 'No image was uploaded.',
         });
+        return;
+      }
+
+      const rfdetrServiceUrl = process.env.RFDETR_SERVICE_URL;
+      if (rfdetrServiceUrl) {
+        const detectorPayload = await analyzeImageWithRfdetr(
+          req.file.buffer,
+          req.file.mimetype,
+        );
+        const detectedTarget = getDetectedTargetBox(detectorPayload);
+        const targetBoxDescription = detectedTarget
+          ? `RF-DETR localized the complete target paper inside image-pixel box ${JSON.stringify(detectedTarget.box)}.`
+          : 'RF-DETR did not return a target-paper box.';
+        const targetPayload = await analyzeImageWithGemma(
+          req.file.buffer,
+          `
+Analyze this photograph of an archery target.
+
+Return ONLY valid JSON with this exact structure:
+{
+  "center": { "x": 0, "y": 0 },
+  "radius": 0
+}
+
+${targetBoxDescription}
+Locate the center of the outer scoring-face rings within the target paper, not the center of the photograph or arrow group.
+Estimate the radius in pixels from that center to the outer scoring-face edge.
+Return coordinates in the original image's pixel coordinate system. Do not identify arrows.
+`,
+        );
+        res.json(combineVisionDetections(targetPayload, detectorPayload));
         return;
       }
 
@@ -666,8 +729,15 @@ app.post('/api/ai/analysis', (req, res) => {
 app.use((error: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error('API error:', error.message);
 
+  if (error.message === 'Unsupported image format.') {
+    res.status(415).json({ message: 'Unsupported image format. Use JPEG, PNG, or WebP.' });
+    return;
+  }
+
   res.status(error instanceof multer.MulterError ? 400 : 500).json({
-    message: 'Request could not be processed.',
+    message: error instanceof multer.MulterError
+      ? 'Uploaded file exceeds the request limit or could not be processed.'
+      : 'Request could not be processed.',
   });
 });
 

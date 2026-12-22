@@ -48,6 +48,24 @@ The development server starts both services:
 
 The frontend proxies `/api` requests to the backend. The backend reads `PORT` from the root `.env` file and defaults to `3001`.
 
+## RF-DETR inference (optional)
+
+The existing `/api/ai/vision` endpoint uses Gemma for vision analysis unless `RFDETR_SERVICE_URL` is configured. With RF-DETR enabled, Express sends the image to the separate Python service for impact-point and target-paper detections, then asks Gemma for scoring-face geometry constrained by the detected target box. Target centers, radii, and arrow positions returned by the vision endpoint are all measured in pixels of the normalized uploaded image. If Gemma's estimate is outside the box or implausible, ARXFORM uses a conservative estimate from the box. The review shows the normalized source photo with detected impact marks and lets the user move or resize the estimated center-radius circle, or draw a replacement. Impact positions and scores are recalculated from that same circle before the user adds them to an end. The target model does not detect ring boundaries, and this circular workflow does not correct for camera perspective.
+
+Install the Python dependencies and start the inference service in a separate terminal:
+
+```sh
+python3 -m venv backend/vision_service/.venv
+source backend/vision_service/.venv/bin/activate
+pip install -r backend/vision_service/requirements.txt
+
+export RFDETR_CHECKPOINT="/path/to/checkpoint_best_ema.pth"
+export RFDETR_DEVICE="cpu"
+npm run dev:vision
+```
+
+Set `RFDETR_SERVICE_URL=http://127.0.0.1:8001/predict` in the root `.env` to enable it in Express. The Python service always uses a confidence threshold of `0.2`. Set `RFDETR_CHECKPOINT` to the trained `.pth` artifact; keep model weights and dataset files outside the repository. `RFDETR_DEVICE` accepts the device supported by the installed RF-DETR/PyTorch runtime. The Python service validates the checkpoint's `impact_point` and `target` class names and filters out target boxes. Keep the existing Gemma/Ollama service available for target-face geometry.
+
 ## Data
 
 Sample Session data is stored locally in [`backend/data/store.json`](./backend/data/store.json). The backend creates the file if it does not exist. Keep a backup before replacing or editing the store.

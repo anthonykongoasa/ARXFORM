@@ -1,0 +1,178 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import type { TargetGeometry } from '../lib/ai';
+import TargetCircleEditor from './TargetCircleEditor';
+
+const initialTarget: TargetGeometry = {
+  center: { x: 100, y: 100 },
+  radius: 50,
+};
+
+beforeAll(() => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+});
+
+function renderEditor(onTargetChange: (target: TargetGeometry) => void) {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+
+  act(() => {
+    root.render(
+      <TargetCircleEditor
+        imageSrc="/target.jpg"
+        target={initialTarget}
+        arrows={[{ x: 110, y: 120, confidence: 0.8 }]}
+        onTargetChange={onTargetChange}
+      />,
+    );
+  });
+
+  const image = container.querySelector('img');
+  if (!image) throw new Error('Target circle editor image did not render.');
+
+  Object.defineProperty(image, 'naturalWidth', { configurable: true, value: 400 });
+  Object.defineProperty(image, 'naturalHeight', { configurable: true, value: 300 });
+  act(() => image.dispatchEvent(new Event('load')));
+
+  const svg = container.querySelector('svg');
+  if (!svg) throw new Error('Target circle overlay did not render.');
+  Object.defineProperty(svg, 'getBoundingClientRect', {
+    value: () => ({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      right: 400,
+      bottom: 300,
+      width: 400,
+      height: 300,
+      toJSON: () => ({}),
+    }),
+  });
+
+  return { container, root, svg };
+}
+
+describe('TargetCircleEditor', () => {
+  it('moves the automatic circle when dragged inside it', () => {
+    const onTargetChange = vi.fn();
+    const { container, root, svg } = renderEditor(onTargetChange);
+    const centerHandle = container.querySelector('[data-circle-action="center"]');
+    expect(centerHandle).not.toBeNull();
+    if (!centerHandle) throw new Error('Circle center handle did not render.');
+
+    act(() => {
+      centerHandle.dispatchEvent(new MouseEvent('pointerdown', {
+        bubbles: true,
+        button: 0,
+        clientX: 100,
+        clientY: 100,
+      }));
+      svg.dispatchEvent(new MouseEvent('pointermove', {
+        bubbles: true,
+        clientX: 120,
+        clientY: 130,
+      }));
+      svg.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    });
+
+    expect(onTargetChange).toHaveBeenLastCalledWith({
+      center: { x: 120, y: 130 },
+      radius: 50,
+    });
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it('resizes the circle by dragging its edge handle', () => {
+    const onTargetChange = vi.fn();
+    const { container, root, svg } = renderEditor(onTargetChange);
+    const radiusHandle = container.querySelector('[data-circle-action="radius"]');
+    expect(radiusHandle).not.toBeNull();
+    if (!radiusHandle) throw new Error('Circle radius handle did not render.');
+
+    act(() => {
+      radiusHandle.dispatchEvent(new MouseEvent('pointerdown', {
+        bubbles: true,
+        button: 0,
+        clientX: 150,
+        clientY: 100,
+      }));
+      svg.dispatchEvent(new MouseEvent('pointermove', {
+        bubbles: true,
+        clientX: 180,
+        clientY: 100,
+      }));
+      svg.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    });
+
+    expect(onTargetChange).toHaveBeenLastCalledWith({
+      center: { x: 100, y: 100 },
+      radius: 80,
+    });
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it('draws a replacement circle by dragging outside the current circle', () => {
+    const onTargetChange = vi.fn();
+    const { container, root, svg } = renderEditor(onTargetChange);
+
+    act(() => {
+      svg.dispatchEvent(new MouseEvent('pointerdown', {
+        bubbles: true,
+        button: 0,
+        clientX: 300,
+        clientY: 200,
+      }));
+      svg.dispatchEvent(new MouseEvent('pointermove', {
+        bubbles: true,
+        clientX: 330,
+        clientY: 240,
+      }));
+      svg.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    });
+
+    expect(onTargetChange).toHaveBeenLastCalledWith({
+      center: { x: 300, y: 200 },
+      radius: 50,
+    });
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it('lets the user redraw inside the current automatic circle', () => {
+    const onTargetChange = vi.fn();
+    const { container, root, svg } = renderEditor(onTargetChange);
+    const drawButton = [...container.querySelectorAll('button')]
+      .find((button) => button.textContent === 'Draw new circle');
+    expect(drawButton).toBeDefined();
+    if (!drawButton) throw new Error('Draw circle button did not render.');
+
+    act(() => drawButton.click());
+    act(() => {
+      svg.dispatchEvent(new MouseEvent('pointerdown', {
+        bubbles: true,
+        button: 0,
+        clientX: 110,
+        clientY: 110,
+      }));
+      svg.dispatchEvent(new MouseEvent('pointermove', {
+        bubbles: true,
+        clientX: 140,
+        clientY: 110,
+      }));
+      svg.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    });
+
+    const updatedTarget = onTargetChange.mock.lastCall?.[0];
+    expect(updatedTarget?.center.x).toBeCloseTo(110);
+    expect(updatedTarget?.center.y).toBeCloseTo(110);
+    expect(updatedTarget?.radius).toBeCloseTo(30);
+    expect(drawButton.textContent).toBe('Draw new circle');
+    act(() => root.unmount());
+    container.remove();
+  });
+});

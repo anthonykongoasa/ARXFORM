@@ -44,14 +44,16 @@ export function buildFallbackAiInsight(): AIInsight {
 // COMPUTER VISION
 // ==========================================
 
-const visionDetectionSchema = z.object({
-  target: z.object({
-    center: z.object({
-      x: z.number().finite(),
-      y: z.number().finite(),
-    }),
-    radius: z.number().positive().finite(),
+const targetGeometrySchema = z.object({
+  center: z.object({
+    x: z.number().finite(),
+    y: z.number().finite(),
   }),
+  radius: z.number().positive().finite(),
+});
+
+const visionDetectionSchema = z.object({
+  target: targetGeometrySchema,
 
   arrows: z.array(
     z.object({
@@ -62,7 +64,14 @@ const visionDetectionSchema = z.object({
   ),
 });
 
+/** The target-face center and radius are measured in uploaded-image pixels. */
+export type TargetGeometry = z.infer<typeof targetGeometrySchema>;
+/** Arrow x/y coordinates use the same uploaded-image pixel coordinate system. */
 export type VisionDetection = z.infer<typeof visionDetectionSchema>;
+
+export function validateTargetGeometry(payload: unknown): TargetGeometry {
+  return targetGeometrySchema.parse(payload);
+}
 
 export function validateVisionDetection(
   payload: unknown
@@ -77,9 +86,16 @@ export function validateVisionDetection(
 export async function detectArrows(
   image: File
 ): Promise<VisionDetection> {
+  return (await analyzeTargetImage(image)).detection;
+}
+
+export async function analyzeTargetImage(
+  image: File
+): Promise<{ detection: VisionDetection; image: File }> {
+  const normalizedImage = await normalizeImageFile(image);
   const formData = new FormData();
 
-  formData.append('image', image);
+  formData.append('image', normalizedImage);
 
   const response = await fetch('/api/ai/vision', {
     method: 'POST',
@@ -87,14 +103,20 @@ export async function detectArrows(
   });
 
   if (!response.ok) {
-    throw new Error(
-      `Vision analysis failed: ${response.status}`
-    );
+    const body: unknown = await response.json().catch(() => null);
+    const message = typeof body === 'object' && body !== null && 'message' in body
+      && typeof body.message === 'string'
+      ? body.message
+      : `Vision analysis failed (${response.status}).`;
+    throw new Error(message);
   }
 
   const payload: unknown = await response.json();
 
-  return visionDetectionSchema.parse(payload);
+  return {
+    detection: visionDetectionSchema.parse(payload),
+    image: normalizedImage,
+  };
 }
 
 const scorecardExtractionSchema = z.object({

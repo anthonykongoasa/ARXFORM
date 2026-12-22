@@ -429,6 +429,64 @@ textarea {
   padding: 0.85rem;
 }
 
+.target-circle-calibration {
+  margin-top: 1rem;
+}
+
+.target-circle-calibration > p {
+  margin-bottom: 0.5rem;
+}
+
+.target-photo-frame {
+  position: relative;
+  width: 100%;
+}
+
+.target-photo-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.target-circle-overlay {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.target-photo-impact {
+  stroke: #f43f5e;
+  stroke-width: 4;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.target-photo-circle {
+  fill: rgba(245, 196, 66, 0.08);
+  stroke: #ffd447;
+  stroke-width: 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.target-photo-circle-center,
+.target-photo-circle-handle {
+  fill: #fff;
+  stroke: #b77900;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+  cursor: move;
+}
+
+.target-photo-circle-handle {
+  fill: #ffd447;
+  cursor: nwse-resize;
+}
+
 .vision-confidence-list {
   margin: 0.5rem 0 0.75rem;
   padding-left: 1.2rem;
@@ -903,8 +961,41 @@ textarea {
 
 .target-controls {
   flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.target-selection-hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.target-selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.target-selection-actions button {
+  flex: 1 1 120px;
+  min-height: 48px;
+  touch-action: manipulation;
+}
+
+.target-selection-actions .target-delete-button {
+  flex-basis: 100%;
+  border-color: rgba(232, 112, 112, 0.5);
+  color: #ffd3d3;
+}
+
+.target-selection-actions .target-delete-button:not(:disabled) {
+  background: rgba(232, 112, 112, 0.16);
+}
+
+.target-selection-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .arrow-limit-status {
@@ -2924,4 +3015,27 @@ textarea {
     min-height: 190px;
     padding: 24px 14px;
   }
+}
+
+.beta-badge {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #FEF3C7;
+  color: #92400E;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  vertical-align: middle;
+}
+
+.scorecard-ai-disclaimer {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: #FFFBEB;
+  color: #92400E;
+  font-size: 12px;
+  line-height: 1.5;
 }
