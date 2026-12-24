@@ -1,3 +1,4 @@
+
 type LoginScreenProps = {
   onContinue: () => void;
 };
@@ -6,33 +7,128 @@ export default function LoginScreen({ onContinue }: LoginScreenProps) {
   return (
     <main className="login-screen">
       <section className="login-brand-panel">
-        <div className="brand login-brand">
-          <span className="brand-mark" aria-hidden="true"><span /></span>
-          <span><strong>ARXFORM</strong><small>ARCHERY PERFORMANCE</small></span>
+        <header className="login-header">
+          <a href="/" className="brand login-brand">
+            <img
+              className="brand-logo login-brand-logo"
+              src="/arxform-logo.svg"
+              alt="ARXFORM"
+            />
+          </a>
+        </header>
+
+        <div className="login-brand-content">
+          <p className="eyebrow">THE FUTURE OF ARCHERY PERFORMANCE</p>
+
+          <h1>
+            An ancient practice.
+            <br />
+            <span>A new perspective.</span>
+          </h1>
+
+          <p className="login-brand-description">
+            ARXFORM brings modern technology to the timeless discipline
+            of archery, helping athletes understand their performance
+            and train with greater intention.
+          </p>
+
+          <div className="login-brand-divider" />
+
+          <div className="login-x-message">
+            <span className="login-x">X</span>
+            <div>
+              <h3>Where tradition meets innovation.</h3>
+              <p>
+                The X represents the intersection of an ancient
+                practice with the most modern technology.
+              </p>
+            </div>
+          </div>
         </div>
-        <div className="login-message">
-          <p className="eyebrow">Train with intention</p>
-          <h1>Every end tells<br />you something.</h1>
-          <p>Track your arrows, understand your patterns, and build consistency one session at a time.</p>
-        </div>
-        <span className="login-footnote">A focused workspace for archery practice.</span>
+
+        <footer className="login-brand-footer">
+          <span>TRAIN WITH PURPOSE.</span>
+          <span>TRACK EVERY END.</span>
+          <span>UNDERSTAND YOUR PROGRESS.</span>
+        </footer>
       </section>
 
-      <section className="login-form-panel" aria-labelledby="login-title">
+      <section className="login-form-panel">
         <div className="login-form-content">
-          <p className="eyebrow">Welcome to ARXFORM</p>
-          <h2 id="login-title">Your training, in focus.</h2>
-          <p className="login-description">Enter the demo workspace to explore the training screens.</p>
-          <div className="demo-notice">
-            <span className="demo-indicator" aria-hidden="true" />
-            Demo preview · no account needed
+          <div className="login-top-label">
+            <span>YOUR TRAINING WORKSPACE</span>
+            <span className="login-status-dot" />
           </div>
-          <button className="primary login-submit" onClick={onContinue}>
-            Continue to demo workspace <span aria-hidden="true">→</span>
-          </button>
-          <p className="login-disclaimer">This preview does not create an account or authenticate a user.</p>
+
+          <p className="eyebrow">WELCOME TO ARXFORM</p>
+
+          <h2>
+            Your next step
+            <br />
+            starts here.
+          </h2>
+
+          <p className="login-description">
+            Sign in to access your sessions, performance insights,
+            and training history.
+          </p>
+
+          <div className="login-auth-options">
+            <button
+              className="login-auth-button"
+              type="button"
+              disabled
+            >
+              <span className="login-google-mark">G</span>
+              Continue with Google
+              <span className="login-coming-soon">SOON</span>
+            </button>
+
+            <button
+              className="login-auth-button"
+              type="button"
+              disabled
+            >
+              <span className="login-email-mark">✉</span>
+              Continue with email
+              <span className="login-coming-soon">SOON</span>
+            </button>
+          </div>
+
+          <div className="login-divider">
+            <span />
+            <p>OR</p>
+            <span />
+          </div>
+
+          <div className="login-demo-section">
+            <div>
+              <span className="login-demo-label">DEMO ACCESS</span>
+              <h3>Explore ARXFORM</h3>
+              <p>
+                Take a look inside the training workspace.
+                No account required.
+              </p>
+            </div>
+
+            <button
+              className="primary login-submit"
+              onClick={onContinue}
+              type="button"
+            >
+              Try the demo <span aria-hidden="true">→</span>
+            </button>
+          </div>
+
+          <p className="login-disclaimer">
+            Google and email authentication are not yet available.
+            Demo access does not create an account.
+          </p>
         </div>
-        <span className="login-version">ARXFORM · ARCHERY PERFORMANCE</span>
+
+        <footer className="login-version">
+          ARXFORM · ARCHERY PERFORMANCE
+        </footer>
       </section>
     </main>
   );

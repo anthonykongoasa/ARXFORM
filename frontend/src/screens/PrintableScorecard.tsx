@@ -30,8 +30,12 @@ export default function PrintableScorecard({ session, onClose }: PrintableScorec
         return (
           <article className="printable-scorecard-sheet" key={pageIndex}>
             <header className="printable-scorecard-header">
-              <div>
-                <p className="eyebrow">ARXFORM · ARCHERY PERFORMANCE</p>
+              <div className="printable-scorecard-brand">
+                <img
+                  className="printable-scorecard-logo"
+                  src="/arxform-logo.svg"
+                  alt="ARXFORM Archery Performance"
+                />
                 <h1>Training scorecard</h1>
               </div>
               <strong>{session.sessionType}</strong>

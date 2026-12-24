@@ -1,6 +1,4 @@
-export type WorkspaceTab = 'new' | 'history' | 'analysis' | 'screens';
-
-export type PreviewableScreen = Exclude<WorkspaceTab, 'screens'> | 'session' | 'login';
+export type WorkspaceTab = 'home' | 'new' | 'history' | 'analysis';
 
 export type SessionForm = {
   distance: number;

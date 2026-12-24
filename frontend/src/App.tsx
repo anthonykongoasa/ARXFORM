@@ -14,14 +14,15 @@ import { scoreImagePointAgainstTargetCircle } from './lib/target';
 import { combineCurrentEndArrows, getSessionEndProgress } from './lib/sessionProgress';
 import type { ArrowRecord, SessionDetailsUpdate, SessionRecord } from './lib/types';
 import ActiveTrainingSessionScreen from './screens/ActiveTrainingSessionScreen';
+import HomeScreen from './screens/HomeScreen';
 import LoginScreen from './screens/LoginScreen';
+import StartupScreen from './screens/StartupScreen';
 import NewSessionScreen from './screens/NewSessionScreen';
 import PastSessionsScreen from './screens/PastSessionsScreen';
 import PrintableScorecard from './screens/PrintableScorecard';
 import ShotAnalysisScreen from './screens/ShotAnalysisScreen';
-import ScreensDirectory from './screens/ScreensDirectory';
-import { QuickStats, StatCard } from './screens/WorkspaceWidgets';
-import type { PreviewableScreen, SessionForm, WorkspaceTab } from './screens/types';
+import { QuickStats } from './screens/WorkspaceWidgets';
+import type { SessionForm, WorkspaceTab } from './screens/types';
 
 const defaultSessionForm: SessionForm = {
   distance: 50,
@@ -44,13 +45,16 @@ type VisionReview = {
 
 function App() {
   const [isDemoLoggedIn, setIsDemoLoggedIn] = useState(() => sessionStorage.getItem('form-demo-session') === 'active');
+  const [showLanding, setShowLanding] = useState(
+  () => sessionStorage.getItem('form-demo-session') !== 'active'
+);
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [sessionForm, setSessionForm] = useState(defaultSessionForm);
   const [arrows, setArrows] = useState<ArrowRecord[]>([]);
 
   const [selectedArrowIds, setSelectedArrowIds] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('new');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('home');
   const [viewMode, setViewMode] = useState<'setup' | 'session'>('setup');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [statsCollapsed, setStatsCollapsed] = useState(false);
@@ -112,6 +116,8 @@ function App() {
   const continueToDemo = () => {
     sessionStorage.setItem('form-demo-session', 'active');
     setIsDemoLoggedIn(true);
+    setActiveTab('home');
+    setViewMode('setup');
   };
 
   const signOut = () => {
@@ -242,7 +248,9 @@ function App() {
       const created = await response.json();
       setSessions((current) => sortSessionsByDate([...current, created]));
       setCurrentSessionId(created.id);
+      setArrows([]);
       setSelectedArrowIds([]);
+      setVisionReview(null);
       setScorecardImport(null);
       setScorecardDate('');
       setViewMode('session');
@@ -472,11 +480,17 @@ function App() {
     }
   };
 
-  const selectedSession = useMemo(() => sessions[sessions.length - 1] ?? null, [sessions]);
+  if (!isDemoLoggedIn && showLanding) {
+  return (
+    <StartupScreen
+      onContinue={() => setShowLanding(false)}
+    />
+  );
+}
 
-  if (!isDemoLoggedIn) {
-    return <LoginScreen onContinue={continueToDemo} />;
-  }
+if (!isDemoLoggedIn) {
+  return <LoginScreen onContinue={continueToDemo} />;
+}
 
   if (printableSession) {
     return (
@@ -553,16 +567,16 @@ function App() {
     ? 'Past sessions'
     : activeTab === 'analysis'
       ? 'Shot analysis'
-      : activeTab === 'screens'
-        ? 'Screens'
-      : 'New session';
+      : activeTab === 'new'
+        ? 'New session'
+        : 'Home';
   const pageDescription = activeTab === 'history'
     ? 'Browse scored rounds and review your range work.'
     : activeTab === 'analysis'
       ? 'Inspect your scoring patterns and session trends.'
-      : activeTab === 'screens'
-        ? 'A directory of the ARXFORM workspace screens.'
-      : 'Set up a round and start recording your shots.';
+      : activeTab === 'new'
+        ? 'Set up a round and start recording your shots.'
+        : 'Your archery training, progress, and next steps.';
   const recordedArrowCount = sessions.reduce(
     (total, session) => total + session.ends.reduce((endTotal, end) => endTotal + end.arrows.length, 0),
     0,
@@ -591,11 +605,11 @@ function App() {
 
         <div className="page-heading">
           <div>
-            <p className="eyebrow">{activeTab === 'analysis' ? 'Performance / Target review' : activeTab === 'screens' ? 'Workspace / Screen directory' : 'Athlete / Training workspace'}</p>
+            <p className="eyebrow">{activeTab === 'analysis' ? 'Performance / Target review' : activeTab === 'home' ? 'Athlete / Training home' : 'Athlete / Training workspace'}</p>
             <h1>{pageTitle}</h1>
             <p className="page-description">{pageDescription}</p>
           </div>
-          {activeTab === 'new' ? (
+          {activeTab === 'home' || activeTab === 'new' ? (
             <span className="today-label">{new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
           ) : null}
         </div>
@@ -604,26 +618,26 @@ function App() {
 
       <main className={`main-grid ${activeTab === 'new' || activeTab === 'history' ? 'focus-workspace-grid' : ''} ${statsCollapsed ? 'stats-panel-collapsed' : ''}`}>
         <section className={`panel primary-panel ${activeTab === 'new' ? 'new-session-content' : ''} ${activeTab === 'history' ? 'past-sessions-content' : ''}`}>
-          {activeTab === 'screens' ? (
-            <ScreensDirectory onOpenScreen={(screen: PreviewableScreen) => {
-              if (screen === 'login') {
-                signOut();
-                return;
-              }
-              if (screen === 'session' && currentSession) {
+          {activeTab === 'home' ? (
+            <HomeScreen
+              sessions={sessions}
+              onStartSession={() => {
+                setActiveTab('new');
+                setViewMode('setup');
+              }}
+              onContinueSession={(sessionId) => {
+                if (currentSessionId !== sessionId) {
+                  setArrows([]);
+                  setSelectedArrowIds([]);
+                  setVisionReview(null);
+                }
+                setCurrentSessionId(sessionId);
                 setActiveTab('new');
                 setViewMode('session');
-                return;
-              }
-              if (screen === 'session' && selectedSession) {
-                setCurrentSessionId(selectedSession.id);
-                setActiveTab('new');
-                setViewMode('session');
-                return;
-              }
-              setActiveTab(screen === 'session' ? 'new' : screen);
-              setViewMode('setup');
-            }} />
+              }}
+              onViewHistory={() => setActiveTab('history')}
+              onAnalyzeSession={openSessionAnalysis}
+            />
           ) : null}
 
           {activeTab === 'new' ? (
@@ -686,22 +700,11 @@ function App() {
         </section>
 
         <aside className={`panel side-panel ${statsCollapsed ? 'side-panel-collapsed' : ''}`}>
-          {activeTab === 'screens' ? (
-            <div className="history-summary">
-              <div className="section-header">
-                <div>
-                  <h3>Screen directory</h3>
-                  <p className="section-description">Choose a screen to open it in the workspace.</p>
-                </div>
-              </div>
-              <StatCard label="Available screens" value="5" />
-              <p className="muted">The login screen appears before entering the demo workspace.</p>
-            </div>
-          ) : <QuickStats
+          <QuickStats
             sessions={sessions}
             collapsed={statsCollapsed}
             onToggleCollapse={() => setStatsCollapsed((collapsed) => !collapsed)}
-          />}
+          />
         </aside>
       </main>
       </div>
@@ -721,18 +724,21 @@ function WorkspaceSidebar({
   onSelect: (tab: WorkspaceTab) => void;
 }) {
   const navigation: { id: WorkspaceTab; label: string; icon: string }[] = [
+    { id: 'home', label: 'Home', icon: '⌂' },
     { id: 'new', label: 'New session', icon: '+' },
     { id: 'history', label: 'Past sessions', icon: '▤' },
     { id: 'analysis', label: 'Shot analysis', icon: '◎' },
-    { id: 'screens', label: 'Screens directory', icon: '▦' },
   ];
 
   return (
     <aside className="workspace-sidebar">
       <div className="sidebar-brand-row">
         <div className="brand">
-          <span className="brand-mark" aria-hidden="true"><span /></span>
-          <span><strong>ARXFORM</strong><small>ARCHERY PERFORMANCE</small></span>
+          <img
+            className="brand-logo sidebar-brand-logo"
+            src="/arxform-logo.svg"
+            alt="ARXFORM Archery Performance"
+          />
         </div>
         <button
           type="button"

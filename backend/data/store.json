@@ -9184,8 +9184,8 @@
       ]
     },
     {
-      "id": "e2f588c0-b1a0-4bad-821a-1d05ee2e2285",
-      "date": "2026-12-22T17:42:26.788Z",
+      "id": "5a7dc1f2-f4f2-4554-8487-adcd94fb6b69",
+      "date": "2026-12-22T20:48:55.710Z",
       "distance": 50,
       "targetSize": "122 cm",
       "targetType": "WA 122 cm",
@@ -9193,154 +9193,816 @@
       "sessionType": "Practice",
       "arrowsPerEnd": 6,
       "plannedEnds": 12,
-      "notes": "",
-      "weatherInfo": "",
-      "equipmentConfig": "",
-      "ends": []
-    },
-    {
-      "id": "57e7b593-2a08-4c9a-8e37-b3f886107856",
-      "date": "2026-12-22T17:42:50.356Z",
-      "distance": 18,
-      "targetSize": "40 cm",
-      "targetType": "WA 40 cm",
-      "bowDivision": "Barebow",
-      "sessionType": "Practice",
-      "arrowsPerEnd": 3,
-      "plannedEnds": 3,
-      "notes": "",
-      "weatherInfo": "",
-      "equipmentConfig": "",
-      "ends": []
-    },
-    {
-      "id": "d4c41eea-9db1-435c-938d-d486772238c6",
-      "date": "2026-12-22T17:44:32.636Z",
-      "distance": 50,
-      "targetSize": "122 cm",
-      "targetType": "WA 122 cm",
-      "bowDivision": "Olympic Recurve",
-      "sessionType": "Practice",
-      "arrowsPerEnd": 6,
-      "plannedEnds": 12,
-      "notes": "",
-      "weatherInfo": "",
-      "equipmentConfig": "",
-      "ends": []
-    },
-    {
-      "id": "00c0dcaa-7a64-4e42-994d-22c72553768d",
-      "date": "2026-12-22T17:45:35.903Z",
-      "distance": 18,
-      "targetSize": "40 cm",
-      "targetType": "WA 40 cm",
-      "bowDivision": "Olympic Recurve",
-      "sessionType": "Practice",
-      "arrowsPerEnd": 3,
-      "plannedEnds": 3,
-      "notes": "",
-      "weatherInfo": "",
-      "equipmentConfig": "",
-      "ends": []
-    },
-    {
-      "id": "8bc36254-f2bf-4e66-bc4e-1515d1dbf406",
-      "date": "2026-12-22T17:49:29.114Z",
-      "distance": 50,
-      "targetSize": "122 cm",
-      "targetType": "WA 122 cm",
-      "bowDivision": "Olympic Recurve",
-      "sessionType": "Practice",
-      "arrowsPerEnd": 6,
-      "plannedEnds": 1,
-      "notes": "",
-      "weatherInfo": "",
-      "equipmentConfig": "",
-      "ends": []
-    },
-    {
-      "id": "12e8af5f-cc04-4c5f-9ca5-f7e97711de5e",
-      "date": "2026-12-22T17:49:42.981Z",
-      "distance": 50,
-      "targetSize": "122 cm",
-      "targetType": "WA 122 cm",
-      "bowDivision": "Olympic Recurve",
-      "sessionType": "Practice",
-      "arrowsPerEnd": 6,
-      "plannedEnds": 2,
       "notes": "",
       "weatherInfo": "",
       "equipmentConfig": "",
       "ends": [
         {
-          "id": "373bbad2-6d9f-420c-bd50-e1d04a868946",
+          "id": "2ea972d0-bb14-432e-9371-bac53c7754d3",
           "endNumber": 1,
           "totalScore": 38,
           "arrows": [
             {
-              "id": "41e9a1b4-12be-4b50-a4a4-4e3a7da6c884",
+              "id": "b752ffcf-4494-4a8b-ac32-f65abffe8b8c",
               "arrowNumber": 1,
-              "x": 0.7434895122356131,
-              "y": -0.8170995422615188,
-              "score": 0,
+              "x": 0.28991596638655454,
+              "y": 0.1663767069327731,
+              "score": 7,
               "detectionMethod": "manual",
               "isX": false,
               "coordinatesRecorded": false
             },
             {
-              "id": "63f66ea5-bc59-4c3c-9a4c-004a8c74453c",
+              "id": "3aacfd37-fa29-4c43-b995-50582faafa95",
               "arrowNumber": 2,
-              "x": 0.17406682505035606,
-              "y": 0.015246536220902778,
-              "score": 9,
+              "x": 0.1665086354589128,
+              "y": 0.11226789167199415,
+              "score": 8,
               "detectionMethod": "ai",
               "isX": false,
               "coordinatesRecorded": true,
               "confidence": 0.6274804472923279
             },
             {
-              "id": "64c96a9d-cc94-47dc-9d4d-5f6f065f8033",
+              "id": "e79f01e8-645b-49c0-8ff6-c635a7c4e9e5",
               "arrowNumber": 3,
-              "x": 0.4304775658428641,
-              "y": -0.566098604205517,
-              "score": 3,
+              "x": 0.3965544487517649,
+              "y": -0.4093015840055655,
+              "score": 5,
               "detectionMethod": "ai",
               "isX": false,
               "coordinatesRecorded": true,
               "confidence": 0.5784276127815247
             },
             {
-              "id": "fddb3946-bc65-4977-a667-c97ac648a39f",
+              "id": "ad329052-0a54-4980-ab94-ae2d6f10a9b7",
               "arrowNumber": 4,
-              "x": -0.05330304021396978,
-              "y": 0.04664030193170967,
-              "score": 10,
+              "x": -0.03748237291832418,
+              "y": 0.14043365548885386,
+              "score": 9,
               "detectionMethod": "ai",
               "isX": false,
               "coordinatesRecorded": true,
               "confidence": 0.490651398897171
             },
             {
-              "id": "13685cf8-18bd-41a0-bd5c-058af9af15ce",
+              "id": "1a8bbb84-c4f2-4705-95db-37066e325de9",
               "arrowNumber": 5,
-              "x": -0.4378998335264821,
-              "y": 0.07952982320354436,
-              "score": 6,
+              "x": -0.9504746095180727,
+              "y": -0.9538881959033612,
+              "score": 0,
               "detectionMethod": "ai",
               "isX": false,
               "coordinatesRecorded": true,
               "confidence": 0.4571426510810852
             },
             {
-              "id": "a6ca3385-5f85-4fda-a06e-fb6719afb47b",
+              "id": "5df80fd9-f7cb-4612-9c38-89529e70fb97",
               "arrowNumber": 6,
-              "x": 0.11616211682550481,
-              "y": -0.0064344546608837505,
-              "score": 10,
+              "x": 0.11455786438005779,
+              "y": 0.09281620581445216,
+              "score": 9,
               "detectionMethod": "ai",
               "isX": false,
               "coordinatesRecorded": true,
               "confidence": 0.27628111839294434
+            }
+          ]
+        },
+        {
+          "id": "70f1169d-6e6b-4331-92bb-7eb9a83c7654",
+          "endNumber": 2,
+          "totalScore": 60,
+          "arrows": [
+            {
+              "id": "945372d3-0937-4a59-a743-2e90cdac5e16",
+              "arrowNumber": 1,
+              "x": -0.011866465336134367,
+              "y": 0.0032743566176469357,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "d8990a07-00bd-4b5e-af43-e55c9dbf048f",
+              "arrowNumber": 2,
+              "x": 0.03781512605042027,
+              "y": -0.0037913602941175295,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "21e60be7-59ee-48e6-bb8f-2f4f521397eb",
+              "arrowNumber": 3,
+              "x": -0.03781512605042015,
+              "y": 0.009601496848739566,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "8f5e9367-5c63-4867-996d-5b0bfafc8e43",
+              "arrowNumber": 4,
+              "x": 0.006302521008403339,
+              "y": -0.06681657037815115,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "87127ec8-ca0c-4aa4-84d5-0dc58123550e",
+              "arrowNumber": 5,
+              "x": 0.06932773109243696,
+              "y": -0.016396402310924443,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "73adcf83-453f-4392-8bf8-1e0fc4419bff",
+              "arrowNumber": 6,
+              "x": -0.0882352941176471,
+              "y": -0.0037913602941175295,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            }
+          ]
+        },
+        {
+          "id": "05bfd87f-0981-480c-a909-e0ae9ad01b88",
+          "endNumber": 3,
+          "totalScore": 60,
+          "arrows": [
+            {
+              "id": "ffefe7c8-ec6b-44d4-b2a2-4f7eb43e0195",
+              "arrowNumber": 1,
+              "x": 0.006302521008403339,
+              "y": -0.010093881302521106,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "a1e0090c-f63d-45e1-82cf-77b2c10c45e8",
+              "arrowNumber": 2,
+              "x": 0.06932773109243696,
+              "y": 0.0025111607142858094,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "067c9507-bc00-42cc-808f-23471afc87c0",
+              "arrowNumber": 3,
+              "x": -0.03151260504201681,
+              "y": 0.0655363707983192,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "8ecdcae1-73fe-48a9-bb00-eb130ef3bd21",
+              "arrowNumber": 4,
+              "x": -0.006302521008403339,
+              "y": -0.060514049369747816,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "d5d2d254-6a15-421d-8183-8b51013d69a3",
+              "arrowNumber": 5,
+              "x": -0.09453781512605045,
+              "y": 0.021418723739495826,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "32136569-6e64-4fb1-8800-6532d62de405",
+              "arrowNumber": 6,
+              "x": 0.09453781512605032,
+              "y": -0.010093881302521106,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            }
+          ]
+        },
+        {
+          "id": "7487bd09-4a9d-4b34-b48f-51b96e65e9d4",
+          "endNumber": 4,
+          "totalScore": 60,
+          "arrows": [
+            {
+              "id": "e6ae0bf8-8928-4e9a-aa4b-1393a0cd985d",
+              "arrowNumber": 1,
+              "x": -0.012605042016806678,
+              "y": 0.008813681722689148,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "c621239a-68f3-4272-8593-c41f392f8847",
+              "arrowNumber": 2,
+              "x": 0.04411764705882361,
+              "y": 0.027721244747899165,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "b73136a6-6dd4-4161-924d-809b489b6998",
+              "arrowNumber": 3,
+              "x": -0.05042016806722695,
+              "y": 0.09704897584033613,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "e35ea973-f0b6-4cb0-9d5d-4a678c48d675",
+              "arrowNumber": 4,
+              "x": -0.056722689075630287,
+              "y": 0.015116202731092487,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "bac0b7ea-a633-4b81-87b0-7f8a580a3a7d",
+              "arrowNumber": 5,
+              "x": -0.03151260504201681,
+              "y": -0.06681657037815115,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "32b6babb-7fed-4936-8f1d-0fb84dc3d0e0",
+              "arrowNumber": 6,
+              "x": 0.018907563025210017,
+              "y": -0.03530396533613446,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            }
+          ]
+        },
+        {
+          "id": "4c0a851a-1d31-433a-b99f-08654c117250",
+          "endNumber": 5,
+          "totalScore": 60,
+          "arrows": [
+            {
+              "id": "2a17ed89-8643-432e-bed5-59da6ea2cba6",
+              "arrowNumber": 1,
+              "x": -0.012605042016806678,
+              "y": -0.0037913602941175295,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "89f70957-9359-4cab-ae94-d6db6502e79f",
+              "arrowNumber": 2,
+              "x": 0.03781512605042027,
+              "y": 0.027721244747899165,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "5fbfc873-2d53-4a15-8a40-79b3fbfffd4b",
+              "arrowNumber": 3,
+              "x": 0.012605042016806678,
+              "y": 0.09074645483193279,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "879644af-e90a-4979-94c9-b0114d7e9243",
+              "arrowNumber": 4,
+              "x": -0.0756302521008403,
+              "y": 0.027721244747899165,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "41c1f44b-055f-4792-a0b9-d019984be1d0",
+              "arrowNumber": 5,
+              "x": -0.06932773109243696,
+              "y": -0.07311909138655473,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "bf606745-cecb-4c2a-9e91-a6767bd9331f",
+              "arrowNumber": 6,
+              "x": 0.018907563025210017,
+              "y": -0.07942161239495807,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            }
+          ]
+        },
+        {
+          "id": "33b5af47-43f5-4801-83eb-33892ff48c25",
+          "endNumber": 6,
+          "totalScore": 60,
+          "arrows": [
+            {
+              "id": "b3537c95-aef9-4459-8fcf-12eefbf0549d",
+              "arrowNumber": 1,
+              "x": -0.0756302521008403,
+              "y": -0.01715959821428581,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "ad3f04d2-69f9-481b-9b2f-1a81a2f7f1af",
+              "arrowNumber": 2,
+              "x": -0.007828912815126068,
+              "y": 0.008813681722689148,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "83c7ed7c-cbed-4196-ba36-3c8e0006c6ef",
+              "arrowNumber": 3,
+              "x": -0.018907563025210135,
+              "y": 0.05293132878151252,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "38c7544a-de36-4ae7-99e0-62dafd5b8671",
+              "arrowNumber": 4,
+              "x": 0.025210084033613356,
+              "y": -0.060514049369747816,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "8357515f-3158-4518-987c-6bb89aa678be",
+              "arrowNumber": 5,
+              "x": 0.06302521008403363,
+              "y": 0.04032628676470584,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "cbe09277-38ed-4783-bff6-c75ee7cff06b",
+              "arrowNumber": 6,
+              "x": -0.0756302521008403,
+              "y": -0.08572413340336141,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            }
+          ]
+        },
+        {
+          "id": "a347f958-c0da-49de-9975-d1fd13987fb6",
+          "endNumber": 7,
+          "totalScore": 58,
+          "arrows": [
+            {
+              "id": "bf90914a-91a9-4d13-80be-453427dc1b88",
+              "arrowNumber": 1,
+              "x": 0.025210084033613356,
+              "y": 0.009601496848739566,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "148a325b-7ec8-4ca9-af68-80f58609e28b",
+              "arrowNumber": 2,
+              "x": 0.025210084033613356,
+              "y": -0.07311909138655473,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "4dda5f31-5db2-4d9a-80b6-bd9d550a1b8a",
+              "arrowNumber": 3,
+              "x": -0.0756302521008403,
+              "y": 0.0025111607142858094,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "ede84a68-623d-483b-bc08-ce7fb3d8735e",
+              "arrowNumber": 4,
+              "x": -0.04411764705882349,
+              "y": 0.12225905987394972,
+              "score": 9,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "1be15a98-c5b1-470c-aff0-cac918c3e74b",
+              "arrowNumber": 5,
+              "x": 0.056722689075630287,
+              "y": 0.10965401785714281,
+              "score": 9,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "f998344f-e805-4368-a6a6-3d4234713faa",
+              "arrowNumber": 6,
+              "x": 0.08823529411764698,
+              "y": 0.008813681722689148,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            }
+          ]
+        },
+        {
+          "id": "af24f51b-6a54-4981-b6f7-066868d98fc9",
+          "endNumber": 8,
+          "totalScore": 60,
+          "arrows": [
+            {
+              "id": "2f86a15a-2d88-410d-b1ef-52a08324e04e",
+              "arrowNumber": 1,
+              "x": 0.018907563025210017,
+              "y": 0.015116202731092487,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "63890776-37a2-4872-ab12-853626bd2183",
+              "arrowNumber": 2,
+              "x": -0.05042016806722695,
+              "y": 0.034023765756302504,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "c7611e78-db64-4ce0-bcfe-b7c5adfd23cf",
+              "arrowNumber": 3,
+              "x": 0.025210084033613356,
+              "y": 0.09074645483193279,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "cb813a84-bc42-4992-b88a-ebbad9ea1abd",
+              "arrowNumber": 4,
+              "x": 0.09453781512605032,
+              "y": 0.015116202731092487,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "a6a5f924-4eec-4bdd-9943-7e8b204dcc61",
+              "arrowNumber": 5,
+              "x": 0.03781512605042027,
+              "y": -0.07942161239495807,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "21eedc10-cd49-4c47-a271-b813c1c7e3a0",
+              "arrowNumber": 6,
+              "x": -0.06302521008403363,
+              "y": -0.022698923319327782,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            }
+          ]
+        },
+        {
+          "id": "55710810-071b-423c-9692-515986d40430",
+          "endNumber": 9,
+          "totalScore": 59,
+          "arrows": [
+            {
+              "id": "20cae548-1143-4088-bf77-84ab7061f9cf",
+              "arrowNumber": 1,
+              "x": -0.03151260504201681,
+              "y": 0.0025111607142858094,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "46f31e38-449c-4e73-9686-a0babb9efce7",
+              "arrowNumber": 2,
+              "x": 0.018907563025210017,
+              "y": -0.010093881302521106,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "442842d2-6ba0-48dd-970e-263d61b705b2",
+              "arrowNumber": 3,
+              "x": -0.018907563025210135,
+              "y": -0.06681657037815115,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "427a1052-473e-4f78-94cf-6c61041ef082",
+              "arrowNumber": 4,
+              "x": 0.025210084033613356,
+              "y": -0.07942161239495807,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "5ac74194-b35e-4d51-82cc-ca9ccd676ed5",
+              "arrowNumber": 5,
+              "x": 0.08193277310924364,
+              "y": -0.0037913602941175295,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "4066c1cb-bc60-4f5c-8c77-8e97b952b3b6",
+              "arrowNumber": 6,
+              "x": -0.12605042016806725,
+              "y": 0.04662880777310918,
+              "score": 9,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            }
+          ]
+        },
+        {
+          "id": "0a471863-16af-490d-a988-2266191c0ff9",
+          "endNumber": 10,
+          "totalScore": 58,
+          "arrows": [
+            {
+              "id": "26b82a74-e754-4ac4-b63c-a1c09b621b18",
+              "arrowNumber": 1,
+              "x": 0,
+              "y": -0.010093881302521106,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "9a890f82-3d37-4da6-86dd-d3c174659ec5",
+              "arrowNumber": 2,
+              "x": 0.03781512605042027,
+              "y": -0.02900144432773112,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "e36519e9-c38c-44ec-bff2-5db95a5cfc7b",
+              "arrowNumber": 3,
+              "x": 0.10714285714285723,
+              "y": 0.07183889180672254,
+              "score": 9,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "b0adb17a-e350-4526-a794-a99e172d044a",
+              "arrowNumber": 4,
+              "x": 0.06932773109243696,
+              "y": 0.16007418592436976,
+              "score": 9,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "0eda424c-f07d-4a86-89be-26e25da63314",
+              "arrowNumber": 5,
+              "x": -0.10714285714285711,
+              "y": -0.05421152836134448,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "0bbbfefe-c40e-4bca-8605-829c839098e1",
+              "arrowNumber": 6,
+              "x": 0.012605042016806678,
+              "y": -0.07311909138655473,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            }
+          ]
+        },
+        {
+          "id": "c7bb9dad-76df-4d56-8ca8-d4980fd58bf3",
+          "endNumber": 11,
+          "totalScore": 60,
+          "arrows": [
+            {
+              "id": "75e59c23-11a9-46bb-87d6-d84dbaa5977d",
+              "arrowNumber": 1,
+              "x": 0.006302521008403339,
+              "y": 0.04032628676470584,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "fa7471ba-be7f-4913-a6c9-bdcbd4eef62a",
+              "arrowNumber": 2,
+              "x": 0.031512605042016695,
+              "y": -0.060514049369747816,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "abaffd25-3ab6-4bf4-97fe-10a85ab1b875",
+              "arrowNumber": 3,
+              "x": 0.08116957720588228,
+              "y": 0.008075105042016612,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "bbd138ed-cadf-49c3-b521-bde89e4aa713",
+              "arrowNumber": 4,
+              "x": 0.09522715336134455,
+              "y": 0.02969078256302509,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "22682603-8796-41e7-ae5f-e8a0b159b256",
+              "arrowNumber": 5,
+              "x": -0.06302521008403363,
+              "y": 0.0025111607142858094,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "fb51b47c-9edb-410b-968e-0c57f9933bd6",
+              "arrowNumber": 6,
+              "x": 0.0756302521008403,
+              "y": -0.060514049369747816,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            }
+          ]
+        },
+        {
+          "id": "873d2ce1-94cd-4c76-a181-833cce9d5b3f",
+          "endNumber": 12,
+          "totalScore": 58,
+          "arrows": [
+            {
+              "id": "aef186d6-2060-47e0-b161-32b0608bd04d",
+              "arrowNumber": 1,
+              "x": -0.03860294117647057,
+              "y": 0.0032989758403364627,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "493cac02-c160-41ab-8fa4-ef5dfaf3c5bf",
+              "arrowNumber": 2,
+              "x": 0.04411764705882361,
+              "y": 0.021418723739495826,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "3120d44f-6d94-47bb-bcad-300cfa101f18",
+              "arrowNumber": 3,
+              "x": 0.012605042016806678,
+              "y": 0.09074645483193279,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "04a16371-4fe2-47f6-b8be-7943165d5ce2",
+              "arrowNumber": 4,
+              "x": -0.0882352941176471,
+              "y": 0.10335149684873947,
+              "score": 9,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "ea2f1764-5379-4962-840a-37ff54597bb4",
+              "arrowNumber": 5,
+              "x": -0.13865546218487393,
+              "y": 0.027721244747899165,
+              "score": 9,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
+            },
+            {
+              "id": "fb252db4-47a7-4b0e-b1e9-2c6c745b01fa",
+              "arrowNumber": 6,
+              "x": -0.08193277310924364,
+              "y": -0.010093881302521106,
+              "score": 10,
+              "detectionMethod": "manual",
+              "isX": false,
+              "coordinatesRecorded": false
             }
           ]
         }
